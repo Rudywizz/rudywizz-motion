@@ -59,6 +59,12 @@ export default {
     return { glyphs, size, brokenIdx, wall, lines };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    // the first letters to strike, not all of them
+    return s.glyphs.filter((g, i) => i % 3 === 0).map((g) => ({ type: 'tick', at: g.on, gain: 0.22 }));
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, hash } = api;
     api.bg('#000');

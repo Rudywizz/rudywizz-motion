@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Rudywizz/rudywizz-motion/main/skills/rudywizz-motion/schema/composition.schema.json",
+  "description": "One continuous shot: the camera tracks the typing, travels from scene to scene, cranes, pulls focus and swings round (with sound effects and music)",
+  "format": "9:16",
+  "look": { "grade": "teal-orange", "bloom": 0.25, "grain": 0.04, "vignette": 0.3 },
+  "music": "cinematic",
+  "sfx": true,
+  "camera": { "keys": [{ "at": 0, "zoom": 1.06, "rot": -0.012 }, { "at": 0.5, "zoom": 1.03, "rot": 0.012 }, { "at": 1, "zoom": 1.08, "rot": -0.008 }] },
+  "scenes": [
+    { "style": "typewriter", "theme": "terminal", "text": "what if the camera / never had to cut?", "lang": "en", "duration": 6, "camera": "follow",
+      "transition": { "type": "travel", "duration": 1, "dir": "left" } },
+    { "style": "extrude-3d", "text": "One / take", "lang": "en", "duration": 4, "camera": "crane-up",
+      "transition": { "type": "travel", "duration": 1, "dir": "up" } },
+    { "style": "word-stack", "text": "Drone / Crane / Focus", "lang": "en", "duration": 3.6, "camera": { "preset": "rack-focus", "amount": 0.6 },
+      "transition": { "type": "defocus", "duration": 1 } },
+    { "style": "neon-sign", "text": "Made / of code", "lang": "en", "duration": 4, "camera": ["bullet-time", "drift"] }
+  ]
+}

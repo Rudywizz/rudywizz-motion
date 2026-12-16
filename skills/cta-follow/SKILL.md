@@ -1,6 +1,6 @@
 ---
 name: cta-follow
-description: Follow CTA — A cursor clicks Follow: squash, check, confetti burst and a +1. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Follow CTA — A cursor clicks Follow: squash, check, confetti burst and a +1. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

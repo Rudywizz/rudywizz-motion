@@ -1,6 +1,6 @@
 ---
 name: bar-chart
-description: Bar Chart Race — Race-style bar chart: bars overtake, values count up, axis rescales. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Bar Chart Race — Race-style bar chart: bars overtake, values count up, axis rescales. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

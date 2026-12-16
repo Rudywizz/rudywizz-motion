@@ -1,6 +1,6 @@
 ---
 name: ink-bleed
-description: Ink Bleed — Ink drops land, spread and merge into the words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Ink Bleed — Ink drops land, spread and merge into the words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

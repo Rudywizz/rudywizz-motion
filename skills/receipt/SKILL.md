@@ -1,6 +1,6 @@
 ---
 name: receipt
-description: Receipt — Thermal printer feeds out your message, then tears it off. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Receipt — Thermal printer feeds out your message, then tears it off. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

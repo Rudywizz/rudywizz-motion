@@ -1,6 +1,6 @@
 ---
 name: parchment-letter
-description: Parchment Letter — Burnt-edge letter writes itself, then a wax seal stamps. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Parchment Letter — Burnt-edge letter writes itself, then a wax seal stamps. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

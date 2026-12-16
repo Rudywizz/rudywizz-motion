@@ -26,7 +26,7 @@ const GROUPS = [
   ['kinetic', 'Kinetic type', ['word-stack', 'glitch-title', 'scramble', 'ticker-rows', 'typewriter', 'highlight-quote', 'beat-cut', 'lyric-video', 'murmuration', 'neon-sign', 'inflate', 'ink-bleed', 'halftone-press', 'led-marquee', 'split-flap', 'vhs-memory', 'pixel-quest', 'signal-tune']],
   ['3d', '3D', ['extrude-3d', 'cube-spin', 'particle-sphere', 'text-tunnel', 'retro-grid', 'card-carousel']],
   ['social', 'Social & broadcast', ['lower-third', 'chat-story', 'bar-chart', 'countdown', 'cta-follow', 'captions', 'odometer', 'receipt', 'orbit-ring']],
-  ['stories', 'Stories & hosts', ['story-3d', 'doodle-story', 'presenter', 'room', 'editorial']],
+  ['stories', 'Stories & hosts', ['story-3d', 'doodle-story', 'presenter', 'room', 'rain-street', 'editorial']],
   ['maps', 'Maps & history', ['map-route', 'history-title', 'parchment-letter']],
 ];
 // extra gallery tiles that are not a style id of their own
@@ -47,7 +47,8 @@ const EXTRA = {
 const IMAGE_TILES = [
   ['look-engrave', 'image · engrave', 'Turn any photo into a moving engraving', 'render image --image photo.jpg --look engrave'],
   ['look-sketch', 'image · sketch', 'Pencil-sketch look with a hand-held camera', 'render image --image photo.jpg --look sketch'],
-  ['transitions', '20 transitions', 'whip, burn, ink, liquid, glitch, cube, iris…', 'list'],
+  ['one-take', 'one-take template', 'One continuous shot: follow, travel, crane, rack focus', 'render one-take'],
+  ['transitions', '22 transitions', 'whip, burn, ink, liquid, glitch, cube, iris…', 'list'],
 ];
 
 const tiles = [];
@@ -199,12 +200,18 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   <div class="facts">
     <div><b>${Object.keys(styles).length}</b>styles</div>
     <div><b>${templates.length}</b>templates</div>
-    <div><b>20</b>shader transitions</div>
-    <div><b>19</b>camera moves</div>
+    <div><b>22</b>shader transitions</div>
+    <div><b>33</b>camera moves</div>
     <div><b>0</b>telemetry</div>
     <div><b>MIT</b>license</div>
   </div>
 </div>
+
+<section id="film"><div class="wrap">
+  <h2>One Umbrella</h2>
+  <p class="sub">A 42-second film without a word. The street, the rain, the robots, the score and every sound are code: <code>npx rudywizz-motion render one-umbrella</code></p>
+  <video controls playsinline preload="none" poster="one-umbrella.jpg" width="1280" height="720" style="width:100%;height:auto;border-radius:var(--r);background:#000;display:block"><source src="one-umbrella.mp4" type="video/mp4"></video>
+</div></section>
 
 <section id="gallery"><div class="wrap">
   <h2>Gallery</h2>
@@ -296,6 +303,7 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 for (const f of fs.readdirSync(path.join(ROOT, 'gallery'))) if (f.endsWith('.webp')) fs.copyFileSync(path.join(ROOT, 'gallery', f), path.join(OUT, 'gallery', f));
+for (const f of ['one-umbrella.mp4', 'one-umbrella.jpg']) fs.copyFileSync(path.join(ROOT, 'gallery', f), path.join(OUT, f));
 fs.copyFileSync(path.join(ROOT, '.github', 'logo', 'logo-dark.svg'), path.join(OUT, 'logo-dark.svg'));
 fs.copyFileSync(path.join(ROOT, '.github', 'social-preview.jpg'), path.join(OUT, 'social-preview.jpg'));
 fs.copyFileSync(path.join(ROOT, '.github', 'logo', 'favicon.svg'), path.join(OUT, 'favicon.svg'));

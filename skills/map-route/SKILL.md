@@ -1,6 +1,6 @@
 ---
 name: map-route
-description: Map Route — Fly a route across a globe, a world map or any country with its states and provinces; pins + labels. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Map Route — Fly a route across a globe, a world map or any country with its states and provinces; pins + labels. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: halftone-press
-description: Halftone Press — Two-colour risograph print, rolled on dot by dot. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Halftone Press — Two-colour risograph print, rolled on dot by dot. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

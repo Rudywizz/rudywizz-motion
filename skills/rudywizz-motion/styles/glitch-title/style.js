@@ -81,6 +81,17 @@ export default {
     return { red, cyan, white, size, textTop, textBot };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(api) {
+    const { p, hash } = api;
+    const out = [{ type: 'glitch', at: 0, gain: 0.6, dur: 0.7 }];
+    for (let k = 0; 1.6 + k * p.every < p.duration - 0.6; k++) {
+      const at = 1.6 + k * p.every + hash(k, 1) * p.every * 0.45;
+      if (at < p.duration - 0.6) out.push({ type: 'glitch', at, gain: 0.3, dur: 0.08 + hash(k, 2) * 0.1 });
+    }
+    return out;
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, hash, ease, prog } = api;
     api.bg(p.bg);

@@ -53,6 +53,14 @@ export default {
     return { items, speckle: sp, stamp: api.offscreen(W, H) };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(api) {
+    const beat = 60 / api.p.bpm;
+    const out = [];
+    for (let t = api.p.offset; t < api.p.duration - 0.05; t += beat) if (t >= 0) out.push({ type: 'thud', at: t, gain: 0.55 });
+    return out;
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, prog } = api;
     const beat = 60 / p.bpm;

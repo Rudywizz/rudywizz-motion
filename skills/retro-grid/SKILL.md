@@ -1,6 +1,6 @@
 ---
 name: retro-grid
-description: Retro Grid — 80s synthwave: neon grid floor, striped sun, chrome title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Retro Grid — 80s synthwave: neon grid floor, striped sun, chrome title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

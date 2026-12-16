@@ -1,6 +1,6 @@
 ---
 name: signal-tune
-description: Signal Tune — Old TV finds the channel: snow, test card, on air. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Signal Tune — Old TV finds the channel: snow, test card, on air. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: typewriter
-description: Typewriter — Text types itself key by key, cursor blinking, ding at each line. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Typewriter — Text types itself key by key, cursor blinking, ding at each line. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

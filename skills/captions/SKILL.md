@@ -1,6 +1,6 @@
 ---
 name: captions
-description: Captions — Reel-style captions, active word on a colour pill. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Captions — Reel-style captions, active word on a colour pill. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

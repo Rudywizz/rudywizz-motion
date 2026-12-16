@@ -145,6 +145,19 @@ export default {
     return { T, fam, wt, size, lh, chars, ends, x0, y0, blockW, lines, tex, term };
   },
 
+  /** The `follow` camera tracks the cursor. */
+  focus(api, t, s) {
+    let last = null;
+    for (const c of s.chars) if (c.t <= t) last = c;
+    return last ? [(last.x + last.w) / api.W, (last.y - s.size * 0.3) / api.H] : [s.x0 / api.W, (s.y0 - s.size * 0.3) / api.H];
+  },
+
+  /** Sound effects for `sfx: true`. */
+  sounds(api, s) {
+    const keys = s.chars.filter((c) => c.c !== ' ').map((c) => ({ type: 'key', at: c.t, gain: 0.35 + api.hash(c.li, c.x, 3) * 0.2 }));
+    return keys.concat(s.term ? [] : s.ends.filter((e) => !e.last).map((e) => ({ type: 'ding', at: e.t, gain: 0.3 })));
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, clamp } = api;
     const { T, term, size } = s;

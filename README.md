@@ -10,7 +10,7 @@
 **Cinematic motion graphics, rendered from code.**
 
 Kinetic typography · 3D titles · world map flights · 3D & hand-drawn character stories · your own mascot as host · lower thirds, captions & chat stories · sepia history docs · code-made music — <br>
-with real camera moves, 20 shader transitions, film-grade colour and motion blur.
+with real camera moves, 22 shader transitions, code-made sound effects, film-grade colour and motion blur.
 
 [![CI](https://github.com/Rudywizz/rudywizz-motion/actions/workflows/ci.yml/badge.svg)](https://github.com/Rudywizz/rudywizz-motion/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/rudywizz-motion?color=FF6B5A&label=npm)](https://www.npmjs.com/package/rudywizz-motion)
@@ -18,7 +18,9 @@ with real camera moves, 20 shader transitions, film-grade colour and motion blur
 ![Node 18+](https://img.shields.io/badge/node-18%2B-339933)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-success)
 
-<img src="gallery/hero.webp" width="100%" alt="rudywizz-motion showreel: kinetic type, 3D titles, maps and transitions">
+<a href="https://rudywizz.github.io/rudywizz-motion/#film"><img src="gallery/film.webp" width="100%" alt="One Umbrella: a small robot with a yellow umbrella in a rainy neon street"></a>
+
+<sub>**One Umbrella** · 42 s, no words, no assets: street, rain, robots, score and sound are all code. `npx rudywizz-motion render one-umbrella` · [watch with sound](https://rudywizz.github.io/rudywizz-motion/#film)</sub>
 
 **A CLI and a set of agent skills.** One command → an MP4, a transparent MOV/WebM for your editor, a GIF or an animated WebP.<br>
 No After Effects, no templates to buy, no AI video model: every frame is drawn by code, so every render is exact and repeatable.
@@ -31,7 +33,9 @@ No After Effects, no templates to buy, no AI video model: every frame is drawn b
 
 ## Gallery
 
-41 styles. Every preview below is a real render from `npm run gallery`.
+42 styles. Every preview below is a real render from `npm run gallery`.
+
+<img src="gallery/hero.webp" width="100%" alt="rudywizz-motion showreel: kinetic type, 3D titles, maps and transitions">
 
 ### Kinetic typography
 
@@ -51,7 +55,7 @@ No After Effects, no templates to buy, no AI video model: every frame is drawn b
 | <img src="gallery/extrude-3d.webp" width="240"><br>**extrude-3d** | <img src="gallery/cube-spin.webp" width="240"><br>**cube-spin** | <img src="gallery/particle-sphere.webp" width="240"><br>**particle-sphere** |
 | <img src="gallery/text-tunnel.webp" width="240"><br>**text-tunnel** | <img src="gallery/retro-grid.webp" width="240"><br>**retro-grid** | <img src="gallery/card-carousel.webp" width="240"><br>**card-carousel** |
 
-Any style can also be put in 3D space with a camera: `--camera orbit`, `tilt-reveal`, `tilt-left`, `vertigo`…
+Any style can also be put in 3D space with a camera: `--camera orbit`, `drone`, `bullet-time`, `rack-focus`… or several in one shot: `--camera "crane-up, arc-left, dive"`.
 
 ### Social & broadcast
 
@@ -69,7 +73,7 @@ Add `--alpha --out name.mov` and drop the result straight onto your footage in P
 |:-:|:-:|:-:|
 | <img src="gallery/story-3d.webp" width="240"><br>**story-3d** · vinyl | <img src="gallery/story-3d-clay.webp" width="240"><br>**story-3d** · clay | <img src="gallery/story-3d-bricks.webp" width="240"><br>**story-3d** · bricks |
 | <img src="gallery/doodle-story.webp" width="240"><br>**doodle-story** | <img src="gallery/presenter.webp" width="240"><br>**presenter** · your mascot + Bit | <img src="gallery/room.webp" width="240"><br>**room** · 3D studio, cinematic camera |
-| <img src="gallery/editorial.webp" width="240"><br>**editorial** · magazine captions on the voice | | |
+| <img src="gallery/editorial.webp" width="240"><br>**editorial** · magazine captions on the voice | <img src="gallery/rain-street.webp" width="240"><br>**rain-street** · a short film | |
 
 Write a script (`Ece [think]: …`) and characters act it out: camera shots, gestures, lip sync to your voice files. Draw your own pixel mascot and it hosts your videos, on a stage or inside `room`: a cut-away 3D studio loft with a shot list (push, orbit, crane, truck) where the camera can dive into the TV or monitor and come out in your next scene. `editorial` lays magazine-style captions on top, timed word by word to the voice files. Optional photoreal furniture: point `models` at a folder of [Poly Haven](https://polyhaven.com/models) glTF models (CC0).
 
@@ -78,9 +82,9 @@ Write a script (`Ece [think]: …`) and characters act it out: camera shots, ges
 | | | |
 |:-:|:-:|:-:|
 | <img src="gallery/map-globe.webp" width="240"><br>**map-route** · globe | <img src="gallery/map-usa.webp" width="240"><br>**map-route** · any country (US states) | <img src="gallery/map-japan.webp" width="240"><br>**map-route** · Japan |
-| <img src="gallery/map-atlas.webp" width="240"><br>**map-route** · atlas | <img src="gallery/map-turkey.webp" width="240"><br>**map-route** · Türkiye | <img src="gallery/transitions.webp" width="240"><br>**20 transitions** |
+| <img src="gallery/map-atlas.webp" width="240"><br>**map-route** · atlas | <img src="gallery/map-turkey.webp" width="240"><br>**map-route** · Türkiye | <img src="gallery/transitions.webp" width="240"><br>**22 transitions** |
 | <img src="gallery/look-engrave.webp" width="240"><br>**image** · `--look engrave` | <img src="gallery/history-title.webp" width="240"><br>**history-title** | <img src="gallery/parchment-letter.webp" width="240"><br>**parchment-letter** |
-| <img src="gallery/look-sketch.webp" width="240"><br>**image** · `--look sketch` |  |  |
+| <img src="gallery/look-sketch.webp" width="240"><br>**image** · `--look sketch` | <img src="gallery/one-take.webp" width="240"><br>**one-take** · camera chains |  |
 
 ## Why it looks better than "text animation" repos
 
@@ -88,11 +92,12 @@ Write a script (`Ece [think]: …`) and characters act it out: camera shots, ges
 |---|---|
 | **Deterministic, frame-perfect** | Each frame is computed at `t = frame / fps` and piped to ffmpeg. No screen recording, no dropped frames; same seed → same video (checked in CI). |
 | **A real compositor** | Every scene renders to its own canvas, then a WebGL2 pipeline adds the camera, transitions, bloom, lens, chromatic aberration, light leaks, film damage and a colour grade. |
-| **Camera with motion blur** | 19 camera moves (punch-in, whip, orbit, tilt-reveal, vertigo, beat-punch…). Fast moves blur like a real shutter. |
-| **20 shader transitions** | whip, zoom-through, film burn, ink, liquid, glitch, cube, iris, light leak… |
+| **A camera operator, not a zoom** | 33 moves (crane, drone, arc, bullet-time, rack focus, dive…) that chain into one unbroken shot, follow a subject, close in on a target, with depth of field and shutter-like motion blur. One camera can run over the whole video. |
+| **22 shader transitions** | travel (the camera flies to the next scene), defocus, whip, zoom-through, film burn, ink, liquid, glitch, cube, iris, light leak… |
 | **Every format** | 9:16, 1:1, 4:5, 16:9 at any size. Text is fitted, wrapped and hyphenated so it never leaves the frame. |
 | **Offline maps** | Globe, world map and a close-up of any country with its states or provinces (Natural Earth). Type place names in ~25 languages — `"München"`, `"Londres"`, `"Portland, Maine"` — get a flight. |
 | **Code-made music** | `--music upbeat` (or `chill`, `retro`, `cinematic`) writes an original backing track for the exact length of your video, from code: no samples, no licences, no copyright claims. It ducks under voice lines. `rudywizz-motion music chill --duration 30` saves it as a .wav. |
+| **Code-made sound effects** | `--sfx` puts whooshes, hits, clicks and typewriter keys on the cuts, camera moves and on-screen events. Synthesised, never sampled. |
 | **Your footage** | Clips and photos get speed ramps, handheld camera, captions, parallax layers and grades. |
 | **Unicode first** | All 17 bundled fonts cover Latin Extended (ğ ş ı İ ç ö ü, ä ø ß é ł…); casing is locale-aware (`i → İ`). |
 
@@ -150,7 +155,9 @@ Draft fast with `--size 540`, then render the final at the default 1080.
 
 | Template | What | Format |
 |---|---|---|
-| `showreel` | The hero above: kinetic type, 3D, maps and transitions | 16:9 |
+| `one-umbrella` | The short film above, with its own score; change the title and the neon signs | 16:9, 9:16 |
+| `showreel` | The showreel above: kinetic type, 3D, maps and transitions | 16:9 |
+| `one-take` | One continuous shot: the camera tracks the typing, travels between scenes, cranes, pulls focus; with sound effects | 9:16 |
 | `kinetic-promo` | Glitch open → justified word stack → decoder → scrolling poster rows | 9:16 |
 | `3d-title` | Extruded title → spinning cube → particle sphere → synthwave sign-off | 16:9 |
 | `youtube-intro` | Decoder title → word stack → host lower third | 16:9 |
@@ -227,7 +234,7 @@ rudywizz-motion preview <…>
 | `--text` | Text (`" / "` or `\n` for line breaks) |
 | `--image` / `--clip` | Animate your own media |
 | `--set key=value` · `--params file.json` | Style options (JSON values ok) |
-| `--camera` | `static drift push-in pull-out punch-in crash-zoom whip-from-left whip-from-right whip-from-top spin-in rise orbit tilt-reveal tilt-left tilt-right vertigo handheld float beat-punch` |
+| `--camera` | `static drift push-in pull-out punch-in crash-zoom whip-from-left whip-from-right whip-from-top spin-in rise orbit tilt-reveal tilt-left tilt-right vertigo handheld float beat-punch crane-up crane-down drone arc-left arc-right truck-left truck-right dutch snap-zoom dive bullet-time rack-focus macro follow`; chain them with commas |
 | `--look` | `engrave sketch oldphoto duotone halftone posterize noir` |
 | `--grade` | `teal-orange kodak fuji sepia noir bleach cyber sunset matte` |
 | `--bloom --grain --leak --film --aberration --vignette` | Post effects, 0–1 |
@@ -235,9 +242,11 @@ rudywizz-motion preview <…>
 | `--format` · `--size` | `9:16` (default) `1:1` `4:5` `16:9` · short side in px |
 | `--out` | `.mp4` · `.mov` (ProRes 4444 + alpha) · `.webm` (VP9 + alpha) · `.gif` · `.webp` |
 | `--music` | Code-made music: `upbeat` `chill` `retro` `cinematic` |
+| `--sfx` | Code-made sound effects on cuts, camera moves and events |
+| `--jobs n` | Draw frames in n browser pages at once: much faster for maps and heavy scenes |
 | `--alpha` · `--audio` · `--bpm` · `--lang` · `--seed` · `--fps` · `--duration` · `--strict` | |
 
-Transitions: `fade flash dip whip zoom spin glitch ink burn liquid iris wipe blinds pixelate leak cube ripple doors stretch luma`.
+Transitions: `fade flash dip whip zoom spin glitch ink burn liquid iris wipe blinds pixelate leak cube ripple doors stretch luma travel defocus`.
 Full composition schema and the agent workflow: [`skills/rudywizz-motion/SKILL.md`](skills/rudywizz-motion/SKILL.md).
 
 ## How it works
@@ -252,7 +261,7 @@ composition JSON ──► timeline (scenes, overlaps, speed ramps)
                          │
         headless Chromium, frame by frame ──► ffmpeg ──► mp4 / mov / webm / gif / webp
 ```
-Roughly 0.2–0.5 s per 1080p frame on a laptop. Draft with `--size 540`.
+Finished pixels go from the GPU straight into ffmpeg. On a desktop with an RTX 4070 Ti a 4-second 1080×1920 clip (`neon-sign`) renders in about 5 s; it took 56 s in 2.2. Without a GPU it is slower: draft with `--size 540`.
 
 ## Safe to run
 

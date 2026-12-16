@@ -1,6 +1,6 @@
 ---
 name: highlight-quote
-description: Highlight Quote — Editorial quote fades in word by word, a marker sweeps the key words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Highlight Quote — Editorial quote fades in word by word, a marker sweeps the key words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

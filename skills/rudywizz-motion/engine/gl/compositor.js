@@ -1,6 +1,6 @@
 // WebGL2 compositor: scene canvases -> look filter -> camera (with camera blur)
 // -> transition -> bloom + grade + lens + film + grain -> screen.
-import { VERT, LOOK, CAMERA, TRANSITION, BRIGHT, BLUR, COPY, FINAL, TRANSITION_IDS, LOOK_IDS } from './shaders.js';
+import { VERT, LOOK, CAMERA, DOF, TRANSITION, BRIGHT, BLUR, COPY, FINAL, TRANSITION_IDS, LOOK_IDS } from './shaders.js';
 
 export const GRADE_PRESETS = {
   none: {},
@@ -43,6 +43,7 @@ export class Compositor {
     this.P = {
       look: this.program(LOOK),
       cam: this.program(CAMERA),
+      dof: this.program(DOF),
       tr: this.program(TRANSITION),
       bright: this.program(BRIGHT),
       blur: this.program(BLUR),
@@ -53,7 +54,8 @@ export class Compositor {
     this.src = [this.texture(), this.texture()];
     this.over = this.texture();
     this.look = [mk(W, H), mk(W, H)];
-    this.cam = [mk(W, H), mk(W, H)];
+    this.cam = [mk(W, H), mk(W, H), mk(W, H)]; // scene A, scene B, the composition's own camera
+    this.soft = [null, null, null]; // made on first use
     this.trans = mk(W, H);
     const bw = Math.max(1, Math.round(W / 4));
     const bh = Math.max(1, Math.round(H / 4));
@@ -166,7 +168,12 @@ export class Compositor {
       }, { uSrc: tex });
       tex = this.look[slot].tex;
     }
-    const cams = scene.cams.slice(0, 16);
+    return this.shoot(slot, tex, scene.cams);
+  }
+
+  /** Film a texture with a camera (several states = motion blur), then depth of field if it has any. */
+  shoot(slot, tex, states) {
+    const cams = states.slice(0, 16);
     const A = new Float32Array(64);
     const B = new Float32Array(64);
     cams.forEach((c, i) => {
@@ -178,7 +185,14 @@ export class Compositor {
     gl.uniform4fv(this.loc(this.P.cam, 'uCA'), A);
     gl.uniform4fv(this.loc(this.P.cam, 'uCB'), B);
     this.pass(this.P.cam, this.cam[slot], { uRes: [this.W, this.H], uN: { int: cams.length } }, { uSrc: tex });
-    return this.cam[slot];
+    const c = cams[0];
+    if (!(c.blur > 0.002 || c.dof > 0.002)) return this.cam[slot];
+    this.soft[slot] ||= this.target(this.W, this.H);
+    gl.useProgram(this.P.dof);
+    gl.uniform4fv(this.loc(this.P.dof, 'uCA'), A);
+    gl.uniform4fv(this.loc(this.P.dof, 'uCB'), B);
+    this.pass(this.P.dof, this.soft[slot], { uRes: [this.W, this.H], uBlur: Math.max(0, c.blur), uDof: Math.max(0, c.dof), uFocus: [0.5 + c.fx, 0.5 - c.fy] }, { uTex: this.cam[slot].tex });
+    return this.soft[slot];
   }
 
   /**
@@ -198,6 +212,7 @@ export class Compositor {
       }, { uA: out.tex, uB: B.tex });
       out = this.trans;
     }
+    if (f.cams) out = this.shoot(2, out.tex, f.cams);
     const post = f.post || {};
     const bloom = post.bloom ?? 0;
     if (bloom > 0) {
@@ -236,6 +251,15 @@ export class Compositor {
       uOpaque: post.opaque ? 1 : 0,
       uHasOver: { int: f.overlay ? 1 : 0 },
     }, { uScene: out.tex, uBloom: bloom > 0 ? this.bloomA.tex : out.tex, uOver: this.over }, !!f.accumulate);
+  }
+
+  /** Copy the finished frame into `px` (RGBA, straight alpha, bottom row first). */
+  read(px) {
+    const gl = this.gl;
+    if (gl.isContextLost()) throw new Error('The GPU context was lost. Try a smaller --size or fewer --jobs.');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, this.W, this.H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return px;
   }
 
   clearAccum() {

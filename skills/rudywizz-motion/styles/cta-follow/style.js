@@ -105,6 +105,11 @@ export default {
     return { T, U, cardW, cardH, cardX, cardY, avR, avY, handleY, subY, btnX, btnY, btnW, btnH, hf, sf, bf, df, btn, initial, parts, f };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    return [{ type: 'pop', at: 0.02, gain: 0.4 }, { type: 'click', at: 1.72 * s.f, gain: 0.8 }, { type: 'shimmer', at: 1.9 * s.f, gain: 0.5 }];
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, ease, prog } = api;
     const { T, U, f } = s;

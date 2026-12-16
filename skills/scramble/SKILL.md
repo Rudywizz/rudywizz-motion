@@ -1,6 +1,6 @@
 ---
 name: scramble
-description: Scramble — Characters cycle through random glyphs and decode into your text. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Scramble — Characters cycle through random glyphs and decode into your text. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

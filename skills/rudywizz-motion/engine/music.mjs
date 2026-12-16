@@ -38,7 +38,7 @@ const HOOKS = {
 };
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-function rngOf(seed) {
+export function rngOf(seed) {
   let a = seed >>> 0 || 1;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -50,7 +50,7 @@ function rngOf(seed) {
 }
 
 /** Topology-preserving state-variable filter (cheap, stable under modulation). */
-class SVF {
+export class SVF {
   constructor(fc = 1000, q = 0.7) {
     this.ic1 = 0;
     this.ic2 = 0;

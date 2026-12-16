@@ -1,6 +1,6 @@
 ---
 name: word-stack
-description: Word Stack — Justified poster stack: each line slams in at full width. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Word Stack — Justified poster stack: each line slams in at full width. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

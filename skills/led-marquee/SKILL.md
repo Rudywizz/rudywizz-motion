@@ -1,6 +1,6 @@
 ---
 name: led-marquee
-description: LED Marquee — Corner-shop scrolling LED signs ("kayan yazı"). Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "LED Marquee — Corner-shop scrolling LED signs (\"kayan yazı\"). Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

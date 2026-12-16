@@ -20,13 +20,14 @@
 export const TRANSITIONS = [
   'cut', 'fade', 'flash', 'dip', 'whip', 'zoom', 'spin', 'glitch', 'ink', 'burn',
   'liquid', 'iris', 'wipe', 'blinds', 'pixelate', 'leak', 'cube', 'ripple', 'doors', 'stretch', 'luma',
+  'travel', 'defocus',
 ];
 
 export const LOOKS = ['none', 'engrave', 'sketch', 'oldphoto', 'duotone', 'halftone', 'posterize', 'noir'];
 
 export const GRADES = ['none', 'teal-orange', 'kodak', 'fuji', 'sepia', 'noir', 'bleach', 'cyber', 'sunset', 'matte'];
 
-export const SCENE_KEYS = new Set(['type', 'style', 'image', 'layers', 'clip', 'color', 'duration', 'camera', 'look', 'transition', 'overlay', 'in', 'speed', 'fit', 'params']);
+export const SCENE_KEYS = new Set(['type', 'style', 'image', 'layers', 'clip', 'color', 'duration', 'camera', 'look', 'transition', 'overlay', 'in', 'speed', 'fit', 'params', 'sfx']);
 
 export function sceneType(s) {
   if (s.type) return s.type;
@@ -43,7 +44,7 @@ export function normTransition(tr) {
   const dirs = { left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1] };
   return {
     type,
-    duration: type === 'cut' ? 0 : Number(tr.duration ?? (type === 'whip' ? 0.4 : 0.6)),
+    duration: type === 'cut' ? 0 : Number(tr.duration ?? (type === 'whip' ? 0.4 : type === 'travel' || type === 'defocus' ? 0.9 : 0.6)),
     dir: Array.isArray(tr.dir) ? tr.dir : dirs[tr.dir || 'left'] || [-1, 0],
   };
 }

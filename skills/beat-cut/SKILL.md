@@ -1,6 +1,6 @@
 ---
 name: beat-cut
-description: Beat Cut — One stamped word per beat on a Swiss-grid poster. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Beat Cut — One stamped word per beat on a Swiss-grid poster. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

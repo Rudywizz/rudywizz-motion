@@ -27,7 +27,7 @@ for (const id of ids) {
   const defText = typeof s.defaults.text === 'string' ? s.defaults.text.replace(/\n/g, ' / ') : '';
   const md = `---
 name: ${id}
-description: ${s.title} — ${s.tagline}. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: ${JSON.stringify(`${s.title} — ${s.tagline}. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.`)}
 argument-hint: "<text>"
 ---
 
@@ -41,7 +41,7 @@ Render (the user's text — \`$ARGUMENTS\` — goes in \`--text\`; default "${de
 
 \`\`\`bash
 node "$RM/engine/cli.mjs" still ${id} --text '<text>' --at ${Math.max(1, Math.round((s.defaults.duration || 6) * 0.6))} --size 540 --out "$TMP/${id}-check.png"   # look at it first
-node "$RM/engine/cli.mjs" render ${id} --text '<text>' --out ${id}.mp4
+node "$RM/engine/cli.mjs" render ${id} --text '<text>'${id === 'rain-street' ? ' --format 16:9 --sfx' : ''} --out ${id}.mp4
 \`\`\`
 
 Options (\`--set key=value\`, JSON values allowed):

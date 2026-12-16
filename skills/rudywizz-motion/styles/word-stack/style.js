@@ -87,6 +87,11 @@ export default {
     return { rows, top: rows[0].y, bottom: y - gap };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(api, s) {
+    return s.rows.map((r) => ({ type: 'thud', at: 0.2 + r.i * api.p.beat, gain: 0.8 }));
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, ease, prog, clamp } = api;
     api.bg(p.bg);

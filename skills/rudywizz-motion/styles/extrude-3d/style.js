@@ -121,6 +121,11 @@ export default {
     return { glyphs, size, depth, layers, lines, lh, top };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    return s.glyphs.map((g) => ({ type: 'thud', at: 0.15 + g.i * Math.min(0.08, 1.2 / Math.max(1, s.glyphs.length)) + 0.2, gain: 0.3 }));
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, prog, ease, clamp } = api;
     if (!p.alpha) {

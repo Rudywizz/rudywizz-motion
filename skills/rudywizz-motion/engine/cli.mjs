@@ -13,6 +13,7 @@ import { normalizeComp, clipTime, TRANSITIONS, LOOKS, GRADES } from './timeline.
 import { CAMERA_PRESETS } from './camera.js';
 import { validateComp, suggest } from './validate.js';
 import { synthMusic, writeWav, MOODS } from './music.mjs';
+import { SOUNDS, autoEvents, synthSfx } from './sfx.mjs';
 
 const ENGINE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(ENGINE_DIR, '..');
@@ -32,6 +33,7 @@ Usage
   rudywizz-motion still <style|comp> --at <s>   One frame → PNG
   rudywizz-motion preview <style|comp>          Live looping preview in your browser
   rudywizz-motion music [mood] --duration <s>   Code-made, royalty-free music → .wav
+  rudywizz-motion sfx [sound|all]               Code-made sound effects → .wav
   rudywizz-motion doctor                        Check ffmpeg / browser / WebGL
   rudywizz-motion init [reel.json]              Write a starter composition to edit
   rudywizz-motion --version
@@ -44,7 +46,7 @@ Content
   --params <file.json>   Style options from a file
 
 Camera & look
-  --camera <preset>      e.g. punch-in, drift, orbit, tilt-reveal, handheld, beat-punch
+  --camera <preset>      e.g. punch-in, orbit, drone, rack-focus; a chain: "crane-up, arc-left, dive"
   --look <name>          Image/clip filter: engrave, sketch, oldphoto, duotone, halftone, noir…
   --grade <name>         Colour grade: teal-orange, kodak, fuji, sepia, noir, bleach, cyber, sunset, matte
   --bloom <0-1>  --grain <0-0.2>  --leak <0-1>  --film <0-1>  --aberration <0-1>  --vignette <0-1>
@@ -59,7 +61,10 @@ Output
   --alpha                Transparent background (.mov / .webm)
   --audio <file>         Mux an audio track
   --music <mood>         Add code-made music: upbeat | chill | retro | cinematic (ducks under voices)
+  --sfx                  Add code-made sound effects to the cuts, camera moves and style events
   --crf <n>              H.264 quality (default 18)
+  --jobs <n>             Draw frames in n browser pages at once (default 1). 4-8 is much faster for
+                         heavy scenes such as maps; a few pixels may differ by a shade from a 1-page render
   --clean                No animated grain/film (automatic for .gif / .webp)
   --quiet  --json  --strict (treat warnings as errors)
 
@@ -67,10 +72,10 @@ Docs: https://github.com/Rudywizz/rudywizz-motion
 `;
 
 // ---------------------------------------------------------------- args
-const FLAGS = new Set(['alpha', 'quiet', 'help', 'no-open', 'json', 'keep-frames', 'clean', 'version', 'strict', 'force']);
+const FLAGS = new Set(['alpha', 'sfx', 'quiet', 'help', 'no-open', 'json', 'keep-frames', 'clean', 'version', 'strict', 'force']);
 const OPTIONS = new Set([
   'text', 'image', 'clip', 'set', 'params', 'camera', 'look', 'grade', 'bloom', 'grain', 'leak', 'film', 'aberration', 'vignette',
-  'distortion', 'weave', 'motion-blur', 'bpm', 'out', 'format', 'size', 'duration', 'fps', 'seed', 'lang', 'audio', 'crf', 'at', 'music', 'key',
+  'distortion', 'weave', 'motion-blur', 'bpm', 'jobs', 'out', 'format', 'size', 'duration', 'fps', 'seed', 'lang', 'audio', 'crf', 'at', 'music', 'key',
 ]);
 function parseArgs(argv) {
   const args = { _: [], set: {} };
@@ -112,7 +117,7 @@ function parseArgs(argv) {
   }
   // numbers: fail loudly instead of silently falling back to defaults
   const NUM = {
-    size: [16, 4320], duration: [0.1, 3600], fps: [1, 120], seed: [-1e9, 1e9], bpm: [20, 400], crf: [0, 51], at: [0, 3600],
+    size: [16, 4320], duration: [0.1, 3600], fps: [1, 120], seed: [-1e9, 1e9], bpm: [20, 400], crf: [0, 51], at: [0, 3600], jobs: [1, 16],
     'motion-blur': [1, 16], bloom: [0, 2], grain: [0, 1], leak: [0, 2], film: [0, 2], aberration: [0, 2], vignette: [0, 2], distortion: [-2, 2], weave: [0, 4],
   };
   for (const [k, [lo, hi]] of Object.entries(NUM)) {
@@ -160,8 +165,17 @@ function startServer(media, comp) {
       } catch {
         return res.writeHead(400).end();
       }
-      if (req.method !== 'GET' || !rel.startsWith(BASE + '/')) return res.writeHead(404).end('not found');
+      if (!rel.startsWith(BASE + '/')) return res.writeHead(404).end('not found');
       rel = rel.slice(BASE.length);
+      // rendered frames come back from the page as raw RGBA (see render())
+      const fm = req.method === 'POST' && rel.match(/^\/frame\/(\d+)$/);
+      if (fm && server.onFrame) {
+        const chunks = [];
+        req.on('data', (d) => chunks.push(d));
+        req.on('end', () => server.onFrame(Number(fm[1]), chunks).then(() => res.writeHead(204).end(), () => res.writeHead(410).end()));
+        return;
+      }
+      if (req.method !== 'GET') return res.writeHead(404).end('not found');
       if (rel === '/comp.json') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(compJson);
@@ -202,7 +216,8 @@ async function launchBrowser({ soft = false } = {}) {
       die('Playwright is not installed. Run `npm install` in the rudywizz-motion folder.');
     }
   }
-  const args = ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-webgl', '--font-render-hinting=none'];
+  // 2D canvases are drawn on the CPU: Chrome's GPU path changes a few pixels from run to run
+  const args = ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-webgl', '--font-render-hinting=none', '--disable-accelerated-2d-canvas', '--js-flags=--expose-gc'];
   const attempts = [{}, { channel: 'chrome' }, { channel: 'msedge' }];
   if (process.env.RM_CHROME) attempts.unshift({ executablePath: process.env.RM_CHROME });
   let last;
@@ -297,6 +312,7 @@ async function buildComp(args) {
   if (args.audio) comp.audio = path.resolve(args.audio);
   else if (comp.audio) comp.audio = path.resolve(baseDir, comp.audio);
   if (args.music) comp.music = args.music;
+  if (args.sfx) comp.sfx = comp.sfx || true;
 
   // validate everything (typos fail loudly instead of rendering a black scene)
   const mods = {};
@@ -447,8 +463,8 @@ function analyzeVoice(abs, fps) {
   return { id, dur: Math.round((pcm.length / SR) * 1000) / 1000, env: env.map((v) => Math.round(Math.min(1, Math.max(0, (v - gate) / (ref - gate))) * 100) / 100) };
 }
 
-/** Mix voice cues (+ the music bed, ducked under the voices) into one track exactly `duration` long. */
-function mixAudio(cues, music, duration, tmp, volume = 0.5) {
+/** Mix voice cues, sound effects and the music bed (ducked under the voices) into one track exactly `duration` long. */
+function mixAudio(cues, music, duration, tmp, volume = 0.5, sfx = null) {
   const inputs = [];
   const voices = [];
   for (const c of cues) {
@@ -458,18 +474,31 @@ function mixAudio(cues, music, duration, tmp, volume = 0.5) {
     const ms = Math.max(0, Math.round(c.at * 1000));
     voices.push(`[${voices.length}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${voices.length}]`);
   }
-  if (!voices.length) return music || null;
+  if (!voices.length && !sfx) return music || null;
   const k = voices.length;
-  const chains = [...voices, `${Array.from({ length: k }, (_, i) => `[v${i}]`).join('')}amix=inputs=${k}:normalize=0:dropout_transition=0[vox]`];
+  const chains = k ? [...voices, `${Array.from({ length: k }, (_, i) => `[v${i}]`).join('')}amix=inputs=${k}:normalize=0:dropout_transition=0[vox]`] : [];
   let last = '[vox]';
-  if (music) {
+  if (music && !k) {
+    inputs.push('-i', music);
+    chains.push('[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.8[mus]');
+    last = '[mus]';
+  } else if (music) {
     inputs.push('-i', music);
     // the music dips while someone speaks and comes back up in the gaps
     chains.push(`[${k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${volume}[mus]`, '[vox]asplit[va][vb]', '[mus][va]sidechaincompress=threshold=0.015:ratio=6:attack=25:release=450[duck]', '[duck][vb]amix=inputs=2:normalize=0:dropout_transition=0[all]');
     last = '[all]';
   }
+  if (sfx) {
+    const n = inputs.length / 2;
+    inputs.push('-i', sfx);
+    chains.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo[fx]`);
+    if (n) chains.push(`${last}[fx]amix=inputs=2:normalize=0:dropout_transition=0[withfx]`);
+    last = n ? '[withfx]' : '[fx]';
+  }
   const out = path.join(tmp, 'mix.wav');
-  const graph = `${chains.join(';')};${last}apad,atrim=0:${duration.toFixed(3)},loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.79:level=disabled[out]`; // social-media loudness (-14 LUFS); level=disabled: no auto make-up gain, peaks stay under -2 dB (AAC overshoots a little)
+  // effects alone are mostly silence: raising them to a loudness target would blow them up
+  const level = k || music ? 'loudnorm=I=-14:TP=-1.5:LRA=11,' : '';
+  const graph = `${chains.join(';')};${last}apad,atrim=0:${duration.toFixed(3)},${level}aresample=48000,alimiter=limit=0.79:level=disabled[out]`; // social-media loudness (-14 LUFS); level=disabled: no auto make-up gain, peaks stay under -2 dB (AAC overshoots a little)
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', graph, '-map', '[out]', '-ac', '2', out]);
   if (r.status !== 0) die(`ffmpeg could not mix the voices:\n${r.stderr}`);
   return out;
@@ -492,6 +521,21 @@ function musicFor(comp, duration, tmp, quiet) {
   return file;
 }
 
+/** Sound effects: the automatic ones when `sfx` is on, plus every scene's own list. Returns a WAV or null. */
+function sfxFor(comp, norm, styleSounds, duration, tmp, quiet) {
+  const o = comp.sfx && typeof comp.sfx === 'object' ? comp.sfx : {};
+  const own = norm.scenes.flatMap((s) => (Array.isArray(s.sfx) ? s.sfx.map((e) => ({ ...e, at: s.start + Number(e.at || 0) })) : []));
+  const quietScene = (at) => norm.scenes.some((s) => s.sfx === false && at >= s.start && at < s.start + s.duration);
+  const auto = comp.sfx ? [...autoEvents(norm), ...styleSounds].filter((e) => !quietScene(e.at)) : [];
+  const events = [...auto, ...own].sort((a, b) => a.at - b.at);
+  if (!events.length) return null;
+  const volume = o.volume ?? 0.5;
+  const file = path.join(tmp, 'sfx.wav');
+  writeWav(file, synthSfx(events.map((e) => ({ ...e, gain: (e.gain ?? 1) * volume })), duration, comp.seed ?? 1));
+  say(quiet, `  ${events.length} sound effect${events.length > 1 ? 's' : ''}`);
+  return file;
+}
+
 async function openPage(browser, server, comp, extra = {}) {
   const page = await browser.newPage({ viewport: { width: comp.width, height: comp.height }, deviceScaleFactor: 1 });
   const errors = [];
@@ -509,23 +553,24 @@ async function openPage(browser, server, comp, extra = {}) {
   return { page, info, errors };
 }
 
-function ffmpegArgs(out, { fps, alpha, audio, crf, width }) {
+function ffmpegArgs(out, { fps, alpha, audio, crf, width, height }) {
   const ext = path.extname(out).toLowerCase();
-  const input = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-'];
+  const input = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'rawvideo', '-pixel_format', 'rgba', '-video_size', `${width}x${height}`, '-framerate', String(fps), '-i', '-'];
+  const flip = ['-vf', 'vflip']; // WebGL rows run bottom to top
   const aud = audio ? ['-i', audio] : [];
   const map = audio ? ['-map', '0:v', '-map', '1:a', '-shortest'] : [];
   switch (ext) {
     case '.mp4':
       if (alpha) die('MP4 cannot hold transparency. Use .mov or .webm with --alpha.');
-      return [...input, ...aud, ...map, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ...(audio ? ['-c:a', 'aac', '-b:a', '192k'] : []), out];
+      return [...input, ...aud, ...map, ...flip, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ...(audio ? ['-c:a', 'aac', '-b:a', '192k'] : []), out];
     case '.mov':
-      return [...input, ...aud, ...map, '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', alpha ? 'yuva444p10le' : 'yuv444p10le', ...(audio ? ['-c:a', 'pcm_s16le'] : []), out];
+      return [...input, ...aud, ...map, ...flip, '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', alpha ? 'yuva444p10le' : 'yuv444p10le', ...(audio ? ['-c:a', 'pcm_s16le'] : []), out];
     case '.webm':
-      return [...input, ...aud, ...map, '-c:v', 'libvpx-vp9', '-pix_fmt', alpha ? 'yuva420p' : 'yuv420p', '-b:v', '0', '-crf', '30', '-row-mt', '1', ...(audio ? ['-c:a', 'libopus'] : []), out];
+      return [...input, ...aud, ...map, ...flip, '-c:v', 'libvpx-vp9', '-pix_fmt', alpha ? 'yuva420p' : 'yuv420p', '-b:v', '0', '-crf', '30', '-row-mt', '1', ...(audio ? ['-c:a', 'libopus'] : []), out];
     case '.gif':
-      return [...input, '-vf', `fps=${Math.min(fps, 15)},scale=${Math.min(width, 480)}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, '-loop', '0', out];
+      return [...input, '-vf', `vflip,fps=${Math.min(fps, 15)},scale=${Math.min(width, 480)}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, '-loop', '0', out];
     case '.webp': // animated WebP: ~5–8× smaller than GIF, full colour, alpha; plays in browsers and GitHub READMEs
-      return [...input, '-vf', `fps=${Math.min(fps, 24)},scale=${Math.min(width, 720)}:-2:flags=lanczos`, '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', ...(alpha ? ['-pix_fmt', 'yuva420p'] : []), out];
+      return [...input, '-vf', `vflip,fps=${Math.min(fps, 24)},scale=${Math.min(width, 720)}:-2:flags=lanczos`, '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', ...(alpha ? ['-pix_fmt', 'yuva420p'] : []), out];
     default:
       die(`Unsupported output "${ext}". Use .mp4, .mov, .webm, .gif or .webp`);
   }
@@ -538,7 +583,7 @@ async function withPage(args, fn, extra) {
   const browser = await launchBrowser();
   try {
     const { page, info } = await openPage(browser, server, comp, extra);
-    return await fn(page, info, comp, tmp);
+    return await fn(page, info, comp, tmp, { server, browser });
   } finally {
     await browser.close();
     server.close();
@@ -550,34 +595,72 @@ async function render(args) {
   checkFfmpeg();
   const name = path.basename(args._[1] || 'out').replace(/\.json$/, '');
   const out = path.resolve(args.out || `${name}.mp4`);
-  ffmpegArgs(out, { fps: 30, alpha: !!args.alpha, crf: 18, width: 1080 }); // fail fast on a bad extension / alpha combo
+  ffmpegArgs(out, { fps: 30, alpha: !!args.alpha, crf: 18, width: 1080, height: 1920 }); // fail fast on a bad extension / alpha combo
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const t0 = Date.now();
-  await withPage(args, async (page, info, comp, tmp) => {
+  await withPage(args, async (page, info, comp, tmp, { server, browser }) => {
     const total = Math.round(info.duration * info.fps);
     const cues = await page.evaluate(() => window.RM.cues || []);
     const bed = comp.audio || musicFor(comp, info.duration, tmp, args.quiet);
     const vol = typeof comp.music === 'object' && comp.music.volume != null ? Number(comp.music.volume) : 0.5;
-    const audio = cues.length ? mixAudio(cues, bed, info.duration, tmp, vol) : bed;
+    const sfx = sfxFor(comp, normalizeComp(comp, (id) => styleCache[id]?.defaults), await page.evaluate(() => window.RM.sounds || []), info.duration, tmp, args.quiet);
+    const audio = cues.length || sfx ? mixAudio(cues, bed, info.duration, tmp, vol, sfx) : bed;
     if (cues.length && !args.quiet) say(args.quiet, `  mixed ${cues.length} voice line${cues.length > 1 ? 's' : ''}${bed ? ' over the music' : ''}`);
-    const ff = spawn('ffmpeg', ffmpegArgs(out, { fps: info.fps, alpha: !!comp.alpha, audio, crf: Number(args.crf ?? 18), width: info.width }), { stdio: ['pipe', 'inherit', 'pipe'] });
+    const ff = spawn('ffmpeg', ffmpegArgs(out, { fps: info.fps, alpha: !!comp.alpha, audio, crf: Number(args.crf ?? 18), width: info.width, height: info.height }), { stdio: ['pipe', 'inherit', 'pipe'] });
     let ffErr = '';
     let ffDead = false;
     ff.stderr.on('data', (d) => (ffErr += d));
     ff.stdin.on('error', () => (ffDead = true)); // ffmpeg exited early (EPIPE): report its stderr below
     ff.on('error', (e) => die(`Could not start ffmpeg: ${e.message}`));
     const done = new Promise((r) => ff.on('close', (c) => ((ffDead = true), r(c))));
-    for (let i = 0; i < total && !ffDead; i++) {
-      await page.evaluate((t) => window.RM.render(t), i / info.fps);
-      const buf = await page.screenshot({ type: 'png', omitBackground: !!comp.alpha });
-      if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]);
-      if (!args.quiet && (i % 10 === 0 || i === total - 1)) process.stderr.write(`\r  ${name}  frame ${i + 1}/${total}  ${Math.round(((i + 1) / total) * 100)}%   `);
+    // Pages read the finished pixels straight from the GPU and POST them here. With several pages the
+    // frames arrive out of order: hold each one until its turn. The reply is sent once ffmpeg has taken
+    // the frame, which is what keeps a fast page from running ahead of a slow encoder.
+    const frameBytes = info.width * info.height * 4;
+    const waiting = new Map();
+    let next = 0;
+    const t1 = Date.now();
+    let pumping = false;
+    const pump = async () => {
+      if (pumping) return;
+      pumping = true;
+      while (waiting.has(next) && !ffDead) {
+        const { chunks, ok } = waiting.get(next);
+        waiting.delete(next);
+        let full = false;
+        for (const c of chunks) full = !ff.stdin.write(c) || full;
+        if (full) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]);
+        ok();
+        next++;
+        if (!args.quiet && (next % 10 === 0 || next === total)) process.stderr.write(`\r  ${name}  frame ${next}/${total}  ${Math.round((next / total) * 100)}%   `);
+      }
+      if (ffDead) for (const w of waiting.values()) w.fail(new Error('ffmpeg stopped'));
+      pumping = false;
+    };
+    server.onFrame = (i, chunks) =>
+      new Promise((ok, fail) => {
+        if (ffDead) return fail(new Error('ffmpeg stopped'));
+        if (chunks.reduce((n, c) => n + c.length, 0) !== frameBytes) return fail(new Error(`frame ${i} is incomplete`));
+        waiting.set(i, { chunks, ok, fail });
+        pump();
+      });
+    const jobs = Math.min(Number(args.jobs ?? 1), total);
+    const pages = [page];
+    while (pages.length < jobs) pages.push((await openPage(browser, server, comp)).page);
+    try {
+      await Promise.all(pages.map((pg, k) => pg.evaluate(([from, step, n]) => window.RM.stream(from, step, n), [k, jobs, total])));
+    } catch (e) {
+      if (!ffDead) {
+        ff.kill();
+        die(`Render failed at frame ${next}: ${String(e.message || e).split('\n')[0]}`);
+      }
     }
     ff.stdin.end();
     const code = await done;
     if (!args.quiet) process.stderr.write('\n');
     if (code !== 0) die(`ffmpeg failed (exit ${code}):\n${ffErr.trim() || '(no output)'}`);
     say(args.quiet, `  \x1b[32m✓\x1b[0m ${out}  (${info.width}x${info.height}, ${info.duration.toFixed(2)}s @ ${info.fps}fps, ${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+    if (jobs === 1 && Date.now() - t1 > 20000 && (Date.now() - t1) / total > 120 && os.cpus().length >= 4) say(args.quiet, '  tip: this one is heavy to draw, --jobs 4 renders it faster');
     if (args.json) process.stdout.write(JSON.stringify({ out, ...info, frames: total }) + '\n');
   });
 }
@@ -603,6 +686,32 @@ function music(args) {
   writeWav(out, track);
   say(args.quiet, `  \x1b[32m✓\x1b[0m ${out}  (${track.mood}, ${track.bpm} bpm, ${track.duration.toFixed(1)}s, ${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   if (args.json) process.stdout.write(JSON.stringify({ out, mood: track.mood, bpm: track.bpm, duration: track.duration }) + '\n');
+}
+
+function sfx(args) {
+  const name = args._[1];
+  if (!name) {
+    process.stdout.write('Sounds (code-made, royalty-free):\n');
+    for (const [k, v] of Object.entries(SOUNDS)) process.stdout.write(`  ${k.padEnd(10)} ${v.desc}\n`);
+    process.stdout.write('\nrudywizz-motion sfx whoosh --out whoosh.wav [--duration s] [--seed n]   (or "all" to hear every one)\n');
+    return;
+  }
+  if (name !== 'all' && !SOUNDS[name]) {
+    const s = suggest(name, Object.keys(SOUNDS));
+    die(`Unknown sound "${name}".${s ? ` Did you mean "${s}"?` : ''} Run \`rudywizz-motion sfx\`.`);
+  }
+  const out = path.resolve(args.out || `${name}.wav`);
+  if (path.extname(out).toLowerCase() !== '.wav') die('sfx writes a .wav file (e.g. --out whoosh.wav).');
+  let at = 0;
+  const events = (name === 'all' ? Object.keys(SOUNDS) : [name]).map((type) => {
+    const dur = name !== 'all' && args.duration ? Number(args.duration) : SOUNDS[type].dur;
+    const e = { type, at, dur };
+    at += dur + (name === 'all' ? 0.5 : 0.02);
+    return e;
+  });
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  writeWav(out, synthSfx(events, at, Number(args.seed ?? 1)));
+  say(args.quiet, `  \x1b[32m✓\x1b[0m ${out}  (${at.toFixed(1)}s)`);
 }
 
 async function still(args) {
@@ -703,7 +812,8 @@ else if (cmd === 'still') await still(args);
 else if (cmd === 'preview') await preview(args);
 else if (cmd === 'doctor') await doctor();
 else if (cmd === 'music') music(args);
+else if (cmd === 'sfx') sfx(args);
 else {
-  const s = suggest(cmd, ['list', 'templates', 'render', 'still', 'preview', 'doctor', 'init', 'help', 'version']);
+  const s = suggest(cmd, ['list', 'templates', 'render', 'still', 'preview', 'doctor', 'init', 'music', 'sfx', 'help', 'version']);
   die(`Unknown command "${cmd}".${s ? ` Did you mean "${s}"?` : ''} Run \`rudywizz-motion help\`.`);
 }

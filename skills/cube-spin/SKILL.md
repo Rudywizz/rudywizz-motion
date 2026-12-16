@@ -1,6 +1,6 @@
 ---
 name: cube-spin
-description: Cube Spin — A 3D cube turns face to face, one line of text on each side. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Cube Spin — A 3D cube turns face to face, one line of text on each side. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

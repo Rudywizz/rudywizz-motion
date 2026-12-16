@@ -1,6 +1,6 @@
 ---
 name: card-carousel
-description: Card Carousel — A 3D ring of cards spins and lands on your final line. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Card Carousel — A 3D ring of cards spins and lands on your final line. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 
