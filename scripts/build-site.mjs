@@ -32,11 +32,11 @@ const GROUPS = [
 // extra gallery tiles that are not a style id of their own
 const EXTRA = {
   'map-route': [
-    ['map-globe', 'map-route · globe', `--set 'route=["İstanbul","Roma","Londra"]' --set mode='"globe"'`],
+    ['map-globe', 'map-route · globe', `--set 'route=["Istanbul","Rome","London"]' --set mode='"globe"' --lang en`],
     ['map-usa', 'map-route · any country', `--set 'route=["Seattle","Denver","Chicago","New York"]'`],
     ['map-japan', 'map-route · Japan', `--set 'route=["Tokyo","Kyoto","Hiroshima"]' --set theme='"light"'`],
     ['map-atlas', 'map-route · atlas', `--set theme='"atlas"'`],
-    ['map-turkey', 'map-route · Türkiye', ''],
+    ['map-turkey', 'map-route · Türkiye', `--set 'route=["Istanbul","Cappadocia","Antalya"]' --lang en`],
   ],
   'story-3d': [
     ['story-3d', 'story-3d · vinyl', `--set set='"office"'`],
