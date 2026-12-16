@@ -176,7 +176,8 @@ function trackedPoint(source, t, dur) {
 
 /** One preset at local time t of its own `dur` seconds. */
 function moveAt(m, t, dur, ctx, amount) {
-  const fn = CAMERA_PRESETS[m.preset] || CAMERA_PRESETS.static;
+  const own = Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, m.preset) ? CAMERA_PRESETS[m.preset] : null;
+  const fn = typeof own === 'function' ? own : CAMERA_PRESETS.static;
   const pr = fn(clamp(t / Math.max(0.001, dur)), t, { ...ctx, dur });
   const c = { ...BASE };
   const k = amount * (m.amount ?? 1);
