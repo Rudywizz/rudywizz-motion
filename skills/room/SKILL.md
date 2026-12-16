@@ -1,6 +1,6 @@
 ---
 name: room
-description: Room — A cut-away 3D studio loft with cinematic camera moves; your pixel hosts live in it and screens show your work. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Room — A cut-away 3D studio loft with cinematic camera moves; your pixel hosts live in it and screens show your work. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

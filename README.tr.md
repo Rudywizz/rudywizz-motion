@@ -10,7 +10,7 @@
 **Koddan render edilen sinematik motion graphics.**
 
 Kinetik tipografi · 3D başlıklar · dünya haritasında uçuşlar · 3B ve elle çizilmiş karakter hikâyeleri · videoyu sunan kendi maskotun · alt yazı bantları, altyazılar ve sohbet hikâyeleri · sepya tarih belgeselleri · kodla üretilen müzik — <br>
-gerçek kamera hareketleri, 20 shader geçişi, film tadında renk ve motion blur ile.
+gerçek kamera hareketleri, 22 shader geçişi, kodla üretilen ses efektleri, film tadında renk ve motion blur ile.
 
 [![CI](https://github.com/Rudywizz/rudywizz-motion/actions/workflows/ci.yml/badge.svg)](https://github.com/Rudywizz/rudywizz-motion/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/rudywizz-motion?color=FF6B5A&label=npm)](https://www.npmjs.com/package/rudywizz-motion)
@@ -18,7 +18,9 @@ gerçek kamera hareketleri, 20 shader geçişi, film tadında renk ve motion blu
 ![Node 18+](https://img.shields.io/badge/node-18%2B-339933)
 ![Telemetri yok](https://img.shields.io/badge/telemetri-yok-success)
 
-<img src="gallery/hero.webp" width="100%" alt="rudywizz-motion vitrin videosu">
+<a href="https://rudywizz.github.io/rudywizz-motion/#film"><img src="gallery/film.webp" width="100%" alt="One Umbrella: a small robot with a yellow umbrella in a rainy neon street"></a>
+
+<sub>**One Umbrella** · 42 sn, sözsüz, hazır malzemesiz: sokak, yağmur, robotlar, müzik ve sesler tamamen kod. `npx rudywizz-motion render one-umbrella` · [sesli izle](https://rudywizz.github.io/rudywizz-motion/#film)</sub>
 
 **Bir CLI ve bir dizi ajan skill'i.** Tek komut → MP4, kurgu programın için şeffaf MOV/WebM, GIF ya da animasyonlu WebP.<br>
 After Effects yok, satın alınacak şablon yok, yapay zekâ video modeli yok: her kare kodla çiziliyor, aynı girdi her seferinde aynı videoyu verir.
@@ -31,7 +33,9 @@ After Effects yok, satın alınacak şablon yok, yapay zekâ video modeli yok: h
 
 ## Galeri
 
-41 stil. Aşağıdaki her önizleme `npm run gallery` ile üretilmiş gerçek bir render.
+42 stil. Aşağıdaki her önizleme `npm run gallery` ile üretilmiş gerçek bir render.
+
+<img src="gallery/hero.webp" width="100%" alt="rudywizz-motion vitrin videosu">
 
 ### Kinetik tipografi
 
@@ -51,7 +55,7 @@ After Effects yok, satın alınacak şablon yok, yapay zekâ video modeli yok: h
 | <img src="gallery/extrude-3d.webp" width="240"><br>**extrude-3d** | <img src="gallery/cube-spin.webp" width="240"><br>**cube-spin** | <img src="gallery/particle-sphere.webp" width="240"><br>**particle-sphere** |
 | <img src="gallery/text-tunnel.webp" width="240"><br>**text-tunnel** | <img src="gallery/retro-grid.webp" width="240"><br>**retro-grid** | <img src="gallery/card-carousel.webp" width="240"><br>**card-carousel** |
 
-Her stil kamerayla 3D uzaya da taşınabilir: `--camera orbit`, `tilt-reveal`, `tilt-left`, `vertigo`…
+Her stil kamerayla 3D uzaya da taşınabilir: `--camera orbit`, `drone`, `bullet-time`, `rack-focus`… ya da tek planda birkaçı: `--camera "crane-up, arc-left, dive"`.
 
 ### Sosyal medya ve yayın
 
@@ -69,7 +73,7 @@ Her stil kamerayla 3D uzaya da taşınabilir: `--camera orbit`, `tilt-reveal`, `
 |:-:|:-:|:-:|
 | <img src="gallery/story-3d.webp" width="240"><br>**story-3d** · oyuncak | <img src="gallery/story-3d-clay.webp" width="240"><br>**story-3d** · kil | <img src="gallery/story-3d-bricks.webp" width="240"><br>**story-3d** · tuğla |
 | <img src="gallery/doodle-story.webp" width="240"><br>**doodle-story** | <img src="gallery/presenter.webp" width="240"><br>**presenter** · kendi karakterin + Bit | <img src="gallery/room.webp" width="240"><br>**room** · 3B stüdyo, sinematik kamera |
-| <img src="gallery/editorial.webp" width="240"><br>**editorial** · sese oturan dergi altyazısı | | |
+| <img src="gallery/editorial.webp" width="240"><br>**editorial** · sese oturan dergi altyazısı | <img src="gallery/rain-street.webp" width="240"><br>**rain-street** · kısa film | |
 
 Senaryoyu yaz (`Ece [think]: …`), karakterler oynasın: kamera açıları, el kol hareketleri, ses dosyana uyan dudak hareketleri. Kendi piksel karakterini çiz, videolarını o sunsun: sahnede ya da `room` içinde. `room`, kesitli bir 3B stüdyo dairesi; kamera planlarını sen yazarsın (push, orbit, crane, truck), kamera televizyona ya da monitöre dalıp bir sonraki sahneden çıkar. `editorial` üstüne dergi tarzı altyazılar koyar, ses dosyalarına kelime kelime oturur. İstersen gerçekçi mobilya: `models` ile [Poly Haven](https://polyhaven.com/models) glTF modellerinin (CC0) bulunduğu klasörü göster.
 
@@ -78,15 +82,16 @@ Senaryoyu yaz (`Ece [think]: …`), karakterler oynasın: kamera açıları, el 
 | | | |
 |:-:|:-:|:-:|
 | <img src="gallery/map-globe.webp" width="240"><br>**map-route** · küre | <img src="gallery/map-usa.webp" width="240"><br>**map-route** · her ülke (ABD eyaletleri) | <img src="gallery/map-japan.webp" width="240"><br>**map-route** · Japonya |
-| <img src="gallery/map-atlas.webp" width="240"><br>**map-route** · atlas | <img src="gallery/map-turkey.webp" width="240"><br>**map-route** · Türkiye | <img src="gallery/transitions.webp" width="240"><br>**20 geçiş** |
+| <img src="gallery/map-atlas.webp" width="240"><br>**map-route** · atlas | <img src="gallery/map-turkey.webp" width="240"><br>**map-route** · Türkiye | <img src="gallery/transitions.webp" width="240"><br>**22 geçiş** |
 | <img src="gallery/look-engrave.webp" width="240"><br>**image** · `--look engrave` | <img src="gallery/history-title.webp" width="240"><br>**history-title** | <img src="gallery/parchment-letter.webp" width="240"><br>**parchment-letter** |
-| <img src="gallery/look-sketch.webp" width="240"><br>**image** · `--look sketch` |  |  |
+| <img src="gallery/look-sketch.webp" width="240"><br>**image** · `--look sketch` | <img src="gallery/one-take.webp" width="240"><br>**one-take** · kamera zinciri |  |
 
 ## Neden farklı?
 
 - **Kare kare, birebir aynı:** Her kare `t = kare / fps` ile hesaplanıp ffmpeg'e veriliyor. Ekran kaydı yok, kare atlama yok; aynı seed aynı videoyu verir (CI'da test ediliyor).
 - **Gerçek bir compositor:** Her sahne kendi tuvalinde çiziliyor. Üstüne WebGL2 zinciri kamera, geçiş, bloom, lens, kromatik aberasyon, ışık sızıntısı, film hasarı ve renk grade'i ekliyor.
-- **Motion blur'lu kamera:** 19 hareket var (punch-in, whip, orbit, tilt-reveal, vertigo, ritme oturan beat-punch…). Hızlı hareketler gerçek obtüratör gibi bulanıklaşıyor.
+- **Zoom değil, kameraman:** 33 hareket var (vinç, drone, yay, bullet-time, netlik kaydırma, dalış…). Kesintisiz tek plana zincirlenir, özneyi takip eder, hedefe yaklaşır; alan derinliği ve gerçek obtüratör gibi motion blur'u var. Tek bir kamera tüm videoyu da çekebilir.
+- **Kodla üretilen ses efektleri:** `--sfx` geçişlere, kamera hareketlerine ve ekrandaki olaylara whoosh, vuruş, tık ve daktilo sesi yerleştirir. Hazır örnek yok, hepsi sentez.
 - **Her format:** 9:16, 1:1, 4:5, 16:9, istediğin boyutta. Metin sığdırılıyor, satıra bölünüyor, gerekirse heceleniyor; kadrajdan asla taşmıyor.
 - **Kodla üretilen müzik:** `--music upbeat` (ya da `chill`, `retro`, `cinematic`) videonun süresine tam oturan, özgün bir fon müziğini koddan üretir: hazır parça yok, lisans yok, telif uyarısı yok. Konuşmalar sırasında sesi kendiliğinden kısılır. `rudywizz-motion music chill --duration 30` ile .wav olarak da kaydedebilirsin.
 - **Çevrimdışı haritalar:** Dünya küresi, düz dünya haritası ve her ülkenin eyalet/il sınırlarıyla yakın görünümü (Türkiye'nin 81 ili dahil). Şehir adlarını yaklaşık 25 dilde yaz (`"Viyana"`, `"München"`, `"Portland, Maine"`), uçuş animasyonu hazır.
@@ -147,7 +152,9 @@ Taslakları `--size 540` ile hızlıca al, son hâli varsayılan 1080'de render 
 
 | Şablon | Ne yapar | Format |
 |---|---|---|
+| `one-umbrella` | Yukarıdaki kısa film, kendi müziğiyle; başlığı ve neon tabelaları değiştirilebilir | 16:9, 9:16 |
 | `showreel` | Yukarıdaki vitrin: kinetik tipografi, 3D, harita ve geçişler | 16:9 |
+| `one-take` | Tek kesintisiz plan: kamera yazıyı takip eder, sahneler arasında gezer, vinçle iner, netlik kaydırır; ses efektli | 9:16 |
 | `kinetic-promo` | Glitch açılış → iki yana yaslı kelime yığını → şifre çözme → kayan poster satırları | 9:16 |
 | `3d-title` | 3D başlık → dönen küp → parçacık küresi → synthwave kapanış | 16:9 |
 | `youtube-intro` | Şifre çözen başlık → kelime yığını → sunucu alt bandı | 16:9 |
@@ -221,13 +228,15 @@ rudywizz-motion preview <…>
 | `--text` | Metin (satır sonu için `" / "` ya da `\n`) |
 | `--image` / `--clip` | Kendi görsel ya da klibini canlandır |
 | `--set anahtar=değer` · `--params dosya.json` | Stil seçenekleri (JSON değer olabilir) |
-| `--camera` | `static drift push-in pull-out punch-in crash-zoom whip-from-left whip-from-right whip-from-top spin-in rise orbit tilt-reveal tilt-left tilt-right vertigo handheld float beat-punch` |
+| `--camera` | `static drift push-in pull-out punch-in crash-zoom whip-from-left whip-from-right whip-from-top spin-in rise orbit tilt-reveal tilt-left tilt-right vertigo handheld float beat-punch crane-up crane-down drone arc-left arc-right truck-left truck-right dutch snap-zoom dive bullet-time rack-focus macro follow`; virgülle zincirlenir |
 | `--look` | `engrave sketch oldphoto duotone halftone posterize noir` |
 | `--grade` | `teal-orange kodak fuji sepia noir bleach cyber sunset matte` |
 | `--bloom --grain --leak --film --aberration --vignette` | Efektler, 0–1 |
 | `--motion-blur n` | Kare başına alt kare (4–8 = sinematik) |
 | `--format` · `--size` | `9:16` (varsayılan) `1:1` `4:5` `16:9` · kısa kenar px |
 | `--out` | `.mp4` · `.mov` (ProRes 4444 + alfa) · `.webm` (VP9 + alfa) · `.gif` · `.webp` |
+| `--sfx` | Geçişlere, kamera hareketlerine ve olaylara kodla üretilen ses efektleri |
+| `--jobs n` | Kareleri aynı anda n tarayıcı sayfasında çizer: harita ve ağır sahnelerde çok daha hızlı |
 | `--alpha` · `--audio` · `--bpm` · `--lang` · `--seed` · `--fps` · `--duration` · `--strict` | |
 
 Kompozisyon şeması ve ajan iş akışının tamamı: [`skills/rudywizz-motion/SKILL.md`](skills/rudywizz-motion/SKILL.md).

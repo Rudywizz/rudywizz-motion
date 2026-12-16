@@ -107,6 +107,11 @@ export default {
     return { from, tick, start, end, R, lines: fit.lines, size: fit.size, back };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    return Array.from({ length: s.from }, (_, k) => ({ type: 'tick', at: s.start + k * s.tick, gain: 0.8 })).concat({ type: 'impact', at: s.end, gain: 0.8 });
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, ease, prog } = api;
     api.bg(p.bg);

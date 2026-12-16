@@ -1,6 +1,6 @@
 ---
 name: lower-third
-description: Lower Third — Broadcast name strap: accent bar, wipe-in panels, gloss, wipe-out. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Lower Third — Broadcast name strap: accent bar, wipe-in panels, gloss, wipe-out. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: murmuration
-description: Murmuration — A starling flock folds into your words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Murmuration — A starling flock folds into your words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

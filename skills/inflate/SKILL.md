@@ -1,6 +1,6 @@
 ---
 name: inflate
-description: Inflate — Y2K chrome balloon letters puff up and bounce. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Inflate — Y2K chrome balloon letters puff up and bounce. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

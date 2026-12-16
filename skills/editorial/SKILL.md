@@ -1,6 +1,6 @@
 ---
 name: editorial
-description: Editorial — Magazine-style kinetic captions synced to a voice-over, with masthead, section counter and tags. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Editorial — Magazine-style kinetic captions synced to a voice-over, with masthead, section counter and tags. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

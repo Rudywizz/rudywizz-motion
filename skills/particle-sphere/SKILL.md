@@ -1,6 +1,6 @@
 ---
 name: particle-sphere
-description: Particle Sphere — A spinning sphere of glowing particles morphs into your words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Particle Sphere — A spinning sphere of glowing particles morphs into your words. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

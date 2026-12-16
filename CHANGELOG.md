@@ -2,6 +2,30 @@
 
 All notable changes to this project. Versions follow [Semantic Versioning](https://semver.org).
 
+## 2.3.0 — 2026-12
+
+### Added
+- **14 camera moves:** `crane-up`, `crane-down`, `drone`, `arc-left`, `arc-right`, `truck-left`, `truck-right`, `dutch`, `snap-zoom`, `dive`, `bullet-time`, `rack-focus`, `macro`, `follow`. They raise their zoom as far as each format needs, so the edge of the frame never shows.
+- **Camera chains:** `"camera": ["crane-up", "arc-left", "dive"]` (or `--camera "crane-up, arc-left, dive"`) plays several moves as one unbroken shot.
+- **`target`, `follow`, `dof` / `focus`** on any camera: close in on a point, track a path (or the `typewriter` cursor), depth of field.
+- **A camera for the whole composition:** a top-level `camera` runs over every scene and cut.
+- **Transitions `travel`** (both scenes hang in one space and the camera flies across) and **`defocus`**.
+- **Code-made sound effects:** `--sfx` / `"sfx": true` places 15 synthesised sounds on cuts, camera moves and the events of 10 styles; `"sfx": [...]` on a scene adds your own. `rudywizz-motion sfx` lists them and writes them as .wav.
+- `--jobs n` draws frames in several browser pages at once (a 6-second map: 58 s → 13 s with 8).
+- Template `one-take`.
+- **`rain-street` and the template `one-umbrella`:** a 42-second wordless short film (16:9 and 9:16) with its own score, rendered in about half a minute.
+- **`engine/cine3d.js`:** a film camera for three.js styles: planar reflections on wet ground, depth of field, contact shadows, HDR bloom and grade, rain that catches the light.
+- **16 more sounds:** ambiences (`rain`, `patter`, `hum`, `thunder`…), foley (`step`, `splash`, `drip`, `cloth`…) and instruments that play a `note` (`felt`, `celesta`, `strings`). Events also take `fade` and `room` (reverb).
+- **New website:** the film's street is drawn live in the browser. Scrolling walks Bit past a shop for each group of styles, visitors write on the neon sign, and every layer of the picture can be switched off. Phones, reduced motion and slow devices are covered.
+- **`DIRECTOR.md`:** how an agent should direct a film with this engine: story, one visual rule, shot plan, sound map, review.
+
+### Changed
+- **Rendering is about 10× faster with a GPU:** finished pixels go straight from the GPU to ffmpeg instead of through a PNG screenshot per frame (4 s of `neon-sign` at 1080×1920: 56 s → 5 s).
+
+### Fixed
+- 13 style skills had a colon in an unquoted description, which is invalid YAML: strict agents could not load them.
+- Two renders of the same video are now identical in every frame. Chrome's GPU canvas used to change a few pixels in some frames from run to run; 2D canvases are now drawn on the CPU, and CI compares whole videos.
+
 ## 2.2.1 — 2026-11
 
 ### Added

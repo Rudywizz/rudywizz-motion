@@ -1,6 +1,6 @@
 ---
 name: ticker-rows
-description: Ticker Rows — Giant rows of text scroll in alternating directions, poster style. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Ticker Rows — Giant rows of text scroll in alternating directions, poster style. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

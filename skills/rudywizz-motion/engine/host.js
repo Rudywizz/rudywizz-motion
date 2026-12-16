@@ -30,6 +30,7 @@ function showError(err) {
   window.RM = { ready: true, error: String(err && err.message ? err.message : err) };
 }
 
+const SOUNDS = []; // sound effects the styles ask for → window.RM.sounds
 const CUES = []; // audio cues collected from styles during setup → window.RM.cues
 const imgCache = new Map();
 function loadImage(url) {
@@ -98,9 +99,12 @@ async function styleRuntime(id, canvas, W, H, base) {
   if (p.lang == null || p.lang === 'auto') p.lang = /[ğĞşŞıİ]/.test(p.text) ? 'tr' : undefined;
   const api = makeApi(canvas, W, H, p);
   const state = (await style.setup?.(api)) || {};
+  for (const e of style.sounds?.(api, state) || []) SOUNDS.push({ ...e, at: (p.sceneStart || 0) + (p.at || 0) + e.at });
   return {
     style,
     p,
+    // where the action is right now ([x, y], 0..1), for the `follow` camera
+    focusAt: style.focus ? (t) => style.focus(api, Math.max(0, Math.min(t, p.duration)), state) : null,
     async draw(t) {
       const ctx = api.ctx;
       ctx.save();
@@ -121,9 +125,11 @@ async function sceneRuntime(sc, comp) {
   const common = { fps, seed: seed + sc.i * 17, duration: sc.duration, clean: !!comp.clean, sceneStart: sc.start };
   const lang = comp.lang ? { lang: comp.lang } : {}; // a scene's own `lang` wins over the composition's
   let base;
+  let focusAt = null;
   if (sc.type === 'style') {
     const r = await styleRuntime(sc.style, canvas, W, H, { ...lang, ...sc.params, ...common, alpha: !!comp.alpha });
     base = (t) => r.draw(t);
+    focusAt = r.focusAt;
   } else if (sc.type === 'image') {
     const layers = sc.layers ? sc.layers.map((l) => ({ depth: 0, ...l })) : [{ src: sc.src, depth: 0 }];
     for (const l of layers) l.img = await loadImage(l.src);
@@ -173,6 +179,7 @@ async function sceneRuntime(sc, comp) {
     sc,
     canvas,
     look,
+    focusAt,
     async draw(t, cam) {
       await base(t, cam);
       if (overlay) await overlay.draw(t - (sc.overlay.at || 0));
@@ -216,14 +223,14 @@ async function main() {
   }
 
   const post = { grain: 0.035, vignette: 0.25, ...comp.look, opaque: !comp.alpha };
-  const camCtx = { bpm: comp.bpm || comp.look.bpm, seed: comp.seed };
+  const camCtx = { bpm: comp.bpm || comp.look.bpm, seed: comp.seed, aspect: W / H };
   const shutter = comp.shutter ?? 0.5; // fraction of a frame the "shutter" is open
 
-  const camSamples = (rt, lt) => {
-    const spec = rt.sc.camera;
-    const now = cameraAt(spec, lt, rt.sc.duration, camCtx);
+  const camSamples = (spec, lt, dur, focusAt, out = 0) => {
+    const ctx = { ...camCtx, focusAt, out };
+    const now = cameraAt(spec, lt, dur, ctx);
     if (!comp.cameraBlur || !spec) return { cams: [now], lens: now.lens };
-    const prev = cameraAt(spec, lt - shutter / comp.fps, rt.sc.duration, camCtx);
+    const prev = cameraAt(spec, lt - shutter / comp.fps, dur, ctx);
     const motion = Math.max(
       Math.abs(now.x - prev.x) * W, Math.abs(now.y - prev.y) * H,
       Math.abs(now.zoom - prev.zoom) * H * 0.5, Math.abs(now.rot - prev.rot) * H * 0.5,
@@ -231,12 +238,12 @@ async function main() {
     );
     const n = Math.max(1, Math.min(16, Math.ceil(motion / 2.5)));
     const cams = [];
-    for (let k = 0; k < n; k++) cams.push(cameraAt(spec, lt - (k / Math.max(1, n - 1)) * (shutter / comp.fps) * (n > 1 ? 1 : 0), rt.sc.duration, camCtx));
+    for (let k = 0; k < n; k++) cams.push(cameraAt(spec, lt - (k / Math.max(1, n - 1)) * (shutter / comp.fps) * (n > 1 ? 1 : 0), dur, ctx));
     return { cams, lens: now.lens };
   };
 
   const sceneInput = async (rt, lt, t) => {
-    const { cams, lens } = camSamples(rt, lt);
+    const { cams, lens } = camSamples(rt.sc.camera, lt, rt.sc.duration, rt.focusAt, rt.sc.transition.duration);
     await rt.draw(lt, cams[0]);
     const lk = rt.look;
     const revealDur = lk.reveal ?? rt.sc.duration * 0.75;
@@ -266,15 +273,17 @@ async function main() {
     }
     const fr = Math.floor(t * 24);
     const weave = post.weave ? [(rm.hash(fr, 1) - 0.5) * 0.003 * post.weave, (rm.hash(fr, 2) - 0.5) * 0.004 * post.weave] : [0, 0];
+    const whole = comp.camera ? camSamples(comp.camera, t, comp.duration) : null; // one camera over every scene
     comp2d.frame({
       a: A,
       b: B,
+      cams: whole && whole.cams,
       tr: act.b ? { type: act.tr.type, dir: act.tr.dir, p: act.p } : null,
       overlay: overlayCanvas,
       post,
       time: t,
       seed: comp.seed,
-      lens: A.lens + (B ? B.lens * act.p : 0),
+      lens: A.lens + (B ? B.lens * act.p : 0) + (whole ? whole.lens : 0),
       weave,
       scale,
       accumulate,
@@ -289,7 +298,32 @@ async function main() {
     comp2d.presentAccum();
   };
 
-  window.RM = { ready: true, duration: comp.duration, fps: comp.fps, width: W, height: H, render, cues: CUES };
+  /**
+   * Render frames from, from+step, … < total and POST each one (raw RGBA, bottom row first) to the CLI.
+   * The next frame is drawn while earlier ones are still on their way, at most 3 at a time.
+   */
+  const stream = async (from, step, total) => {
+    const flying = new Set();
+    const free = [];
+    for (let i = from; i < total; i += step) {
+      await render(i / comp.fps);
+      const px = comp2d.read(free.pop() || new Uint8Array(W * H * 4));
+      // a Blob body crosses to the CLI ~5x faster than a typed array
+      const job = fetch(new URL(`../frame/${i}`, location.href), { method: 'POST', body: new Blob([px]) }).then((r) => {
+        if (!r.ok) throw new Error(`frame ${i} was refused (${r.status})`);
+        free.push(px);
+        flying.delete(job);
+      });
+      flying.add(job);
+      if (flying.size >= 3) await Promise.race(flying);
+      // Sent blobs live outside the JS heap, so Chrome sees no reason to collect them: about 4 GB in
+      // (500 frames of 1080p) fetch starts to fail. Ask for a collection now and then.
+      if (((i - from) / step) % 16 === 15) window.gc?.();
+    }
+    await Promise.all(flying);
+  };
+
+  window.RM = { ready: true, duration: comp.duration, fps: comp.fps, width: W, height: H, render, stream, cues: CUES, sounds: SOUNDS };
 
   if (input.preview) {
     document.body.classList.add('preview');

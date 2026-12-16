@@ -1,6 +1,6 @@
 ---
 name: glitch-title
-description: Glitch Title — RGB split, sliced signal and datamosh blocks settle into a clean title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Glitch Title — RGB split, sliced signal and datamosh blocks settle into a clean title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,0 +1,12 @@
+{
+  "description": "Moments from One Umbrella for the top of the README",
+  "format": "16:9", "fps": 24,
+  "look": { "vignette": 0 },
+  "scenes": [
+    { "style": "rain-street", "part": [0.9, 3.9], "duration": 3, "transition": { "type": "cut" } },
+    { "style": "rain-street", "part": [19.2, 21.6], "duration": 2.4, "transition": { "type": "cut" } },
+    { "style": "rain-street", "part": [24.4, 26.2], "duration": 1.8, "transition": { "type": "cut" } },
+    { "style": "rain-street", "part": [30.9, 35.2], "duration": 4.3, "transition": { "type": "cut" } },
+    { "style": "rain-street", "part": [37.4, 40.2], "duration": 2.8 }
+  ]
+}

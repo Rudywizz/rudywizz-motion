@@ -44,6 +44,16 @@ export default {
     return { rows: lines.length, cols, cw, ch: cw * 1.5, cells };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    const out = [];
+    for (let t = 0.2; t < Math.max(...s.cells.map((c) => c.delay + c.flips * 0.065)); t += 0.065) {
+      const busy = s.cells.filter((c) => t >= c.delay && t < c.delay + c.flips * 0.065).length;
+      if (busy) out.push({ type: 'key', at: t, gain: 0.12 + 0.3 * Math.min(1, busy / 12) });
+    }
+    return out;
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S } = api;
     api.bg(p.board);

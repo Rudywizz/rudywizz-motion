@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(ROOT, 'skills/rudywizz-motion/engine/cli.mjs');
@@ -52,6 +52,20 @@ for (const id of templates) {
     if (r.code !== 0 || !fs.existsSync(f)) throw new Error(r.out);
   }]);
 }
+tests.push(['site builds, with every file the live street imports', async () => {
+  const out = path.join(OUT, 'site');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/build-site.mjs'), out], { encoding: 'utf8' });
+  if (r.status !== 0 || !fs.existsSync(path.join(out, 'live/engine/cine3d.js'))) throw new Error(r.stderr || r.stdout);
+}]);
+tests.push(['skills: front matter is valid YAML', async () => {
+  for (const d of fs.readdirSync(path.join(ROOT, 'skills'))) {
+    const head = fs.readFileSync(path.join(ROOT, 'skills', d, 'SKILL.md'), 'utf8').split(/^---\r?$/m)[1] || '';
+    for (const line of head.split(/\r?\n/)) {
+      const v = line.replace(/^[\w-]+:\s*/, '');
+      if (!/^["'[{]/.test(v) && /: | #/.test(v)) throw new Error(`skills/${d}: quote this value: ${line.slice(0, 80)}`);
+    }
+  }
+}]);
 tests.push(['--version matches package.json (root, skill, plugin)', async () => {
   const want = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
   const got = (await run(['--version'])).out.trim();
@@ -65,6 +79,27 @@ tests.push(['deterministic (same input → same pixels)', async () => {
   await run(['still', 'murmuration', '--at', '2.5', '--size', '270', '--seed', '7', '--out', a, '--quiet']);
   await run(['still', 'murmuration', '--at', '2.5', '--size', '270', '--seed', '7', '--out', b, '--quiet']);
   if (sha(a) !== sha(b)) throw new Error('two renders with the same seed differ');
+}]);
+tests.push(['deterministic video (two renders → same file)', async () => {
+  const f = [0, 1].map((k) => path.join(OUT, `det-${k}.mp4`));
+  for (const o of f) {
+    const r = await run(['render', 'neon-sign', '--duration', '1', '--size', '360', '--out', o, '--quiet']);
+    if (r.code !== 0) throw new Error(r.out);
+  }
+  if (sha(f[0]) !== sha(f[1])) throw new Error('two renders with the same seed differ');
+}]);
+tests.push(['--jobs 3 keeps every frame, in order', async () => {
+  const counts = [];
+  const files = [1, 3].map((j) => path.join(OUT, `jobs-${j}.mp4`));
+  for (const [k, j] of [1, 3].entries()) {
+    const r = await run(['render', 'countdown', '--duration', '2', '--size', '180', '--jobs', String(j), '--out', files[k], '--quiet']);
+    if (r.code !== 0) throw new Error(r.out);
+    counts.push(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', files[k]]).stdout.toString().trim());
+  }
+  if (counts[0] !== '60' || counts[1] !== '60') throw new Error(`frame counts: ${counts}`);
+  const p = spawnSync('ffmpeg', ['-hide_banner', '-i', files[0], '-i', files[1], '-lavfi', 'psnr', '-f', 'null', '-']);
+  const db = /min:([\d.]+|inf)/.exec(String(p.stderr))?.[1];
+  if (!db || (db !== 'inf' && Number(db) < 38)) throw new Error(`frames differ between 1 and 3 pages (worst PSNR ${db} dB)`);
 }]);
 for (const ext of quick ? ['mp4'] : ['mp4', 'webm', 'mov', 'gif']) {
   tests.push([`render .${ext}`, async () => {
@@ -93,7 +128,58 @@ tests.push(['render with --music', async () => {
   const p = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', f]);
   if (!String(p.stdout).includes('aac')) throw new Error('no audio stream');
 }]);
+tests.push(['cameras: every move and chain renders', async () => {
+  const { cameras } = list;
+  for (const cam of [cameras.slice(-16).join(','), 'crane-up, arc-left, dive']) {
+    const f = path.join(OUT, 'cam.png');
+    const r = await run(['still', 'typewriter', '--camera', cam, '--at', '1', '--size', '180', '--out', f, '--quiet', '--strict']);
+    if (r.code !== 0 || !fs.existsSync(f)) throw new Error(r.out);
+  }
+}]);
+tests.push(['cameras: the covered moves never show the frame edge', async () => {
+  const { cameraAt } = await import(pathToFileURL(path.join(ROOT, 'skills/rudywizz-motion/engine/camera.js')).href);
+  // a corner of the screen must land inside the picture (same maths as camUV in shaders.js)
+  const outside = (c, a) => {
+    const f = 1.4;
+    const [cx, sx, cy, sy] = [Math.cos(c.tx), Math.sin(c.tx), Math.cos(c.ty), Math.sin(c.ty)];
+    let worst = -1;
+    for (const x of [-a / 2, a / 2]) for (const y of [-0.5, 0.5]) {
+      const s = (cy * cx * f) / (sy * cx * x - sx * y + cy * cx * f);
+      const [px, py, pz] = [s * x, s * y, s * f - f];
+      const [u, v] = [px * cy - pz * sy, px * sy * sx + py * cx + pz * cy * sx];
+      const [cr, sr] = [Math.cos(-c.rot), Math.sin(-c.rot)];
+      worst = Math.max(worst, Math.abs((cr * u - sr * v) / c.zoom / a + c.x) - 0.5, Math.abs((sr * u + cr * v) / c.zoom - c.y) - 0.5);
+    }
+    return worst;
+  };
+  for (const spec of ['crane-up', 'crane-down', 'drone', 'arc-left', 'arc-right', 'truck-left', 'dutch', 'bullet-time', 'dive', ['drone', 'bullet-time', 'dive'], { preset: 'arc-right', target: [1, 0], shake: 1 }])
+    for (const aspect of [9 / 16, 1, 16 / 9])
+      for (let i = 0; i <= 60; i++) {
+        const o = outside(cameraAt(spec, i / 20, 3, { aspect, seed: 1 }), aspect);
+        if (o > 1e-6) throw new Error(`${JSON.stringify(spec)} at ${aspect.toFixed(2)}:1 shows ${(o * 100).toFixed(1)}% past the edge at ${i / 20}s`);
+      }
+}]);
+tests.push(['sfx: every sound, same seed → same file', async () => {
+  const f = [0, 1].map((k) => path.join(OUT, `sfx-${k}.wav`));
+  for (const o of f) {
+    const r = await run(['sfx', 'all', '--out', o, '--quiet']);
+    if (r.code !== 0) throw new Error(r.out);
+  }
+  if (sha(f[0]) !== sha(f[1])) throw new Error('two runs differ');
+}]);
+tests.push(['render with --sfx (alone, and with music)', async () => {
+  for (const extra of [[], ['--music', 'chill']]) {
+    const f = path.join(OUT, 'sfx.mp4');
+    const r = await run(['render', 'countdown', '--duration', '3', '--size', '180', '--sfx', '--out', f, ...extra]);
+    if (r.code !== 0 || !/sound effects/.test(r.out)) throw new Error(r.out);
+    const v = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']);
+    const peak = Number(/max_volume: (-?[\d.]+)/.exec(String(v.stderr))?.[1]);
+    if (!(peak > -30)) throw new Error(`audio is silent (peak ${peak} dB)`);
+  }
+}]);
 const mustFail = [
+  [['still', 'neon-sign', '--camera', 'crane-up, obit'], /Did you mean "orbit"/],
+  [['sfx', 'woosh'], /Did you mean "whoosh"/],
   [['render', 'neon-sign', '--music', 'polka'], /Unknown music mood "polka"/],
   [['render', 'neon-sing'], /Did you mean "neon-sign"/],
   [['still', 'neon-sign', '--camera', 'orbt'], /Did you mean "orbit"/],

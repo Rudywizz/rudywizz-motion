@@ -14,6 +14,8 @@ const OUT = path.join(ROOT, 'skills/rudywizz-motion/schema/composition.schema.js
 const { TRANSITIONS, LOOKS, GRADES } = await import(pathToFileURL(path.join(ENGINE, 'timeline.js')).href);
 const { CAMERA_PRESETS } = await import(pathToFileURL(path.join(ENGINE, 'camera.js')).href);
 
+const { SOUNDS } = await import(pathToFileURL(path.join(ENGINE, 'sfx.mjs')).href);
+
 const styles = {};
 for (const id of fs.readdirSync(STYLES).filter((d) => fs.existsSync(path.join(STYLES, d, 'style.js'))).sort()) {
   styles[id] = (await import(pathToFileURL(path.join(STYLES, id, 'style.js')).href)).default;
@@ -31,14 +33,45 @@ const styleProps = (s) => {
   return props;
 };
 
+const point = (description) => ({ type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' }, description });
+const moves = {
+  type: 'array',
+  minItems: 1,
+  description: 'Several moves, played one after the other without a cut',
+  items: {
+    anyOf: [
+      { type: 'string', enum: Object.keys(CAMERA_PRESETS) },
+      {
+        type: 'object',
+        required: ['preset'],
+        properties: {
+          preset: { type: 'string', enum: Object.keys(CAMERA_PRESETS) },
+          amount: { type: 'number' },
+          target: point('[x, y] to close in on, 0..1 from the top left'),
+          share: { type: 'number', exclusiveMinimum: 0, description: 'Length relative to the other moves (default 1)' },
+        },
+      },
+    ],
+  },
+};
 const camera = {
-  description: 'Camera move: a preset name or { preset, amount, shake, keys }',
+  description: 'Camera move: a preset name, a list of them, or { preset | moves, amount, shake, target, follow, dof, focus, keys }',
   anyOf: [
     { type: 'string', enum: Object.keys(CAMERA_PRESETS) },
+    { type: 'string', pattern: ',' },
+    moves,
     {
       type: 'object',
       properties: {
         preset: { type: 'string', enum: Object.keys(CAMERA_PRESETS) },
+        moves,
+        target: point('[x, y] to close in on, 0..1 from the top left'),
+        follow: {
+          description: 'Path the camera tracks (some styles supply their own with the "follow" preset)',
+          anyOf: [{ type: 'boolean' }, { type: 'array', items: { type: 'object', properties: { at: { type: 'number', minimum: 0, maximum: 1 }, t: { type: 'number' }, x: { type: 'number' }, y: { type: 'number' } } } }],
+        },
+        dof: { type: 'number', minimum: 0, maximum: 1, description: 'Depth of field: how soft it gets away from the focus point' },
+        focus: point('Focus point [x, y], 0..1 from the top left'),
         amount: { type: 'number', description: 'Strength multiplier (1 = preset)' },
         shake: { type: 'number', description: 'Handheld shake amount' },
         keys: {
@@ -50,6 +83,7 @@ const camera = {
               t: { type: 'number', description: 'Seconds into the scene' },
               x: { type: 'number' }, y: { type: 'number' }, zoom: { type: 'number' }, rot: { type: 'number' },
               tx: { type: 'number' }, ty: { type: 'number' }, lens: { type: 'number' },
+              blur: { type: 'number', minimum: 0, maximum: 1 }, dof: { type: 'number', minimum: 0, maximum: 1 }, fx: { type: 'number' }, fy: { type: 'number' },
               ease: { type: 'string', enum: ['linear', 'outExpo', 'inOutCubic', 'inOutSine', 'outCubic', 'inCubic'] },
             },
           },
@@ -134,6 +168,11 @@ const schema = {
         },
       ],
     },
+    sfx: {
+      description: 'Code-made sound effects on cuts, camera moves and style events',
+      anyOf: [{ type: 'boolean' }, { type: 'object', additionalProperties: false, properties: { volume: { type: 'number', minimum: 0, maximum: 2, description: 'Level (default 0.5)' } } }],
+    },
+    camera: { ...camera, description: 'One camera over the whole video, on top of the scenes and their own cameras: it never cuts' },
     alpha: { type: 'boolean', description: 'Transparent background (.mov / .webm output)' },
     motionBlur: { type: 'integer', minimum: 1, maximum: 16, description: 'Sub-frames per frame (4–8 = filmic)' },
     cameraBlur: { type: 'boolean', default: true },
@@ -167,6 +206,13 @@ const schema = {
           camera,
           look,
           transition,
+          sfx: {
+            description: 'Extra sounds for this scene, or false to keep it free of automatic ones',
+            anyOf: [
+              { const: false },
+              { type: 'array', items: { type: 'object', required: ['type'], properties: { type: { type: 'string', enum: Object.keys(SOUNDS) }, at: { type: 'number', description: 'Seconds into the scene' }, gain: { type: 'number' }, dur: { type: 'number' }, pan: { type: 'number', minimum: -1, maximum: 1 } } } },
+            ],
+          },
           overlay: styleRef({ at: { type: 'number', description: 'Start offset in seconds' } }),
           params: { type: 'object' },
         },

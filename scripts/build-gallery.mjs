@@ -73,15 +73,20 @@ const items = [
   ['doodle-story', ['doodle-story', '--duration', '7']],
   ['presenter', [path.join(ROOT, 'scripts/presenter-demo.json')]],
   ['room', [path.join(ROOT, 'scripts/room-demo.json')]],
+  ['rain-street', ['rain-street', '--duration', '6', '--set', 'part=[30.2,36.2]']],
   ['editorial', [path.join(ROOT, 'scripts/editorial-demo.json')]],
   // engine showcase: every transition in a row
+  ['one-take', ['one-take']],
   ['transitions', [path.join(ROOT, 'scripts/transitions-demo.json')]],
 ]
-  .filter(([, a]) => a[0].endsWith('.json') || a[0] === 'image' || fs.existsSync(path.join(STYLES, a[0])))
+  .filter(([, a]) => a[0].endsWith('.json') || a[0] === 'image' || a[0] === 'one-take' || fs.existsSync(path.join(STYLES, a[0])))
   .map(([id, a]) => [id, [...a, ...tile, '--out', path.join(OUT, `${id}.webp`)]]);
 
 // the big README hero (16:9 showreel template)
 if (!args.includes('--skip-hero')) items.unshift(['hero', ['showreel', '--format', '16:9', '--size', '360', '--fps', '15', '--bloom', '0.25', '--quiet', '--out', path.join(OUT, 'hero.webp')]]);
+
+// the short film at the very top
+if (!args.includes('--skip-hero')) items.unshift(['film', [path.join(ROOT, 'scripts/film-demo.json'), '--size', '480', '--fps', '15', '--quiet', '--out', path.join(OUT, 'film.webp')]]);
 
 const todo = items.filter(([id]) => !only || only.includes(id));
 fs.mkdirSync(OUT, { recursive: true });

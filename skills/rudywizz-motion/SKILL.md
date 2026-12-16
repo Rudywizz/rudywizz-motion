@@ -10,6 +10,7 @@ so the same input always gives the same video. This folder is self-contained:
 
 ```
 engine/      cli.mjs (entry), host.js, timeline.js, camera.js, gl/ (shaders), data/ (maps), fonts/
+DIRECTOR.md  how to direct a film with it: story, shots, sound, review
 styles/      one folder per style (style.js)
 templates/   ready-made compositions (JSON)
 assets/demo/ original demo illustrations (CC0)
@@ -37,6 +38,7 @@ If ffmpeg is missing, tell the user how to install it (macOS `brew install ffmpe
 | Their image drawn as an engraving | `render image --image photo.jpg --look engrave --grade sepia --film 0.6` |
 | Camera moves on their clip | `render clip --clip in.mp4 --camera handheld --set speed='"ramp-mid"'` |
 | A transparent overlay for their editor (lower third, captions, CTA) | `render lower-third --text "Name / Role" --alpha --out name.mov` |
+| A story, short film, brand film, "make it cinematic" | **Read `DIRECTOR.md` first**: sentence → visual rule → shot plan → sound → build → watch → fix. Example: `render one-umbrella` |
 | A multi-scene reel / doc / teaser / intro | `init reel.json` or start from a template, then edit (section 4) |
 
 Templates: `node engine/cli.mjs templates` lists them all with a one-line description.
@@ -54,7 +56,8 @@ Copy one next to the user's assets (`cp "$RM/templates/<name>.json" .`), edit te
 Rules of thumb
 - Short text wins: 1–6 words per line, max ~4 lines. Use `" / "` or `\n` for line breaks.
 - Turkish casing is automatic when the text has ğ/ş/ı/İ; otherwise pass `--lang tr` for Turkish text (i → İ).
-- Renders are CPU-heavy: ~0.2–0.5 s per 1080p frame. Preview at `--size 540` and do the final at 1080.
+- A 1080p frame takes about 10–80 ms for most styles with a GPU, and more without one; maps take ~300 ms. For maps, long videos or machines without a GPU add `--jobs 4`.
+- Sound effects: `--sfx` (or `"sfx": true`) puts code-made whooshes, hits, clicks and keys on the cuts, camera moves and style events. Suggest it for promos and reels; leave it off for calm pieces.
 - Never download images/clips from the web without the user's say-so; use their files.
 - Transparent overlays: `--alpha --out file.mov` (ProRes 4444) or `.webm`.
 - Music: `--audio song.mp3` and `--bpm N` so `beat-cut`, `lyric-video` and the `beat-punch` camera hit the beat.
@@ -87,13 +90,19 @@ Rules of thumb
 - Paths are relative to the JSON file.
 - `transition` sits on the scene it leaves. The next scene starts `duration` seconds before this one ends.
 - `overlay` = a style drawn on top of that scene (moves with its camera). `overlays` = fixed on top of everything, ungraded.
+- Camera chains: `"camera": ["crane-up", "arc-left", "dive"]` plays several moves in one unbroken shot (give a move more time with `{ "preset": "dive", "share": 2, "target": [0.7, 0.3] }`). 2–3 moves need at least 4 s.
+- `target: [x, y]` (0..1 from the top left) is what the camera closes in on. `"camera": "follow"` tracks the cursor in `typewriter`; anywhere else give it a path: `{ "preset": "follow", "follow": [{ "at": 0, "x": 0.3, "y": 0.4 }, { "at": 1, "x": 0.7, "y": 0.6 }] }`.
+- Depth of field: `{ "preset": "drift", "dof": 0.6, "focus": [0.5, 0.4] }`. `rack-focus` pulls a blurred frame sharp.
+- `"camera"` on the composition itself films the whole video, over every cut. With `travel` transitions (the camera flies from one scene to the next) it reads as one take: see the `one-take` template.
+- Moves that zoom past ~1.2 (arc, drone, dutch, bullet-time, crane at its start) crop text that fills the frame: check a still, lower `amount`, or pick a style with margins.
+- Extra sounds on a scene: `"sfx": [{ "type": "impact", "at": 1.2, "gain": 0.8 }]`; `"sfx": false` keeps a scene free of automatic ones. `rudywizz-motion sfx` lists the sounds.
 - Camera: preset name or `{ "preset": "drift", "amount": 0.6, "shake": 0.5, "keys": [{ "at": 0, "zoom": 1 }, { "at": 1, "zoom": 1.3, "ease": "outExpo" }] }`.
 
 ## 5. Catalogue
 
-**Cameras** — `static, drift, push-in, pull-out, punch-in, crash-zoom, whip-from-left, whip-from-right, whip-from-top, spin-in, rise, orbit, tilt-reveal, tilt-left, tilt-right, vertigo, handheld, float, beat-punch`. Camera motion is motion-blurred automatically.
+**Cameras** — `static, drift, push-in, pull-out, punch-in, crash-zoom, whip-from-left, whip-from-right, whip-from-top, spin-in, rise, orbit, tilt-reveal, tilt-left, tilt-right, vertigo, handheld, float, beat-punch, crane-up, crane-down, drone, arc-left, arc-right, truck-left, truck-right, dutch, snap-zoom, dive, bullet-time, rack-focus, macro, follow`. Camera motion is motion-blurred automatically.
 
-**Transitions** — `cut, fade, flash, dip, whip, zoom, spin, glitch, ink, burn, liquid, iris, wipe, blinds, pixelate, leak, cube, ripple, doors, stretch, luma`.
+**Transitions** — `cut, fade, flash, dip, whip, zoom, spin, glitch, ink, burn, liquid, iris, wipe, blinds, pixelate, leak, cube, ripple, doors, stretch, luma, travel, defocus`.
 
 **Looks** (images/clips) — `engrave` (ink draws on → hatching → sepia wash), `sketch`, `oldphoto`, `duotone`, `halftone`, `posterize`, `noir`. Options: `{ "type": "engrave", "reveal": 3, "delay": 0.2, "paper": "#ece0c4", "ink": "#33210f" }`.
 
@@ -147,6 +156,7 @@ Rules of thumb
 | doodle-story | The same script as boiling hand-drawn ink, 34 emotions | `text` script, `voices`, `dialogue` |
 | presenter | Your pixel mascot (or Bit the robot) hosts the video, lip-synced to voice lines | `cast`, `lines`, `place`, `captions`, `backdrop` |
 | room | Cut-away 3D studio loft; hosts appear for their lines, a shot list moves the camera and can dive into the TV / monitor / map poster; screens show your images | `cast`, `lines` (with `spot`), `shots`, `images`, `tv`, `monitor`, `gallery`, `poster`, `logo`, `neon`, `models`, `mixVoices` |
+| rain-street | A wordless 42 s film in a wet neon street: two robots, one umbrella, own score (use `--sfx`). `part: [from, to]` plays a piece of it | `signs` [cafe, repair, hotel], `credit`, `umbrella`, `part` |
 | editorial | Overlay: magazine captions timed word by word to voice files, hero word in big caps, masthead, section counter, style tags | `lines`, `sections`, `tags`, `zones`, `pos`, `masthead` |
 
 **Room + editorial:** put the voice lines on an `editorial` overlay (it plays the audio and captions it) and give the `room` scene the same lines with `"mixVoices": false` (it only lip-syncs). End a room shot list with `{ "cam": "tv", "move": "dive" }` and set `"transition": { "type": "flash" }` on the next scene: the camera flies into the screen and comes out in that scene. `promo/tanitim/build.mjs` builds a whole film this way.
@@ -178,7 +188,7 @@ Style options go in `--set key=value` (JSON values: `--set 'route=["A","B"]'`) o
 ## 6. Troubleshooting
 - `unknown place "X"` (map-route): add the country or state (`"Portland, Maine"`), or use `"lat,lon"` / `{ "name": "X", "lat": 0, "lon": 0 }`. Small towns may be missing from the bundled list.
 - Text clipped by a camera move: lower the camera `amount` or use `drift`/`float`.
-- Slow renders: `--size 540` for drafts. Avoid `--motion-blur` above 4 unless the user wants the best quality.
+- Slow renders: `--size 540` for drafts, `--jobs 4` for maps and long videos. Avoid `--motion-blur` above 4 unless the user wants the best quality.
 - Output white/empty: run `still` and read the error; `doctor` checks WebGL2.
 - Windows PowerShell / cmd mangle `--set 'route=["A","B"]'`: write the options to a file and use `--params opts.json`, or use a composition JSON.
 - English text that contains a Turkish name (ı, ş…) gets Turkish casing automatically; pass `--lang en` to stop that.

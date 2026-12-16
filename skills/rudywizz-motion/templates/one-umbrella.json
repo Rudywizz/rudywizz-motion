@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Rudywizz/rudywizz-motion/main/skills/rudywizz-motion/schema/composition.schema.json",
+  "description": "A wordless short film: a small robot gives away its only umbrella on a rainy neon street",
+  "format": "16:9", "fps": 24,
+  "sfx": { "volume": 1.15 },
+  "look": { "grain": 0.035, "vignette": 0 },
+  "scenes": [
+    { "style": "rain-street", "text": "One Umbrella", "duration": 42 }
+  ]
+}

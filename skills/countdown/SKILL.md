@@ -1,6 +1,6 @@
 ---
 name: countdown
-description: Countdown — Punchy 3·2·1 with a sweeping ring, then your words land. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Countdown — Punchy 3·2·1 with a sweeping ring, then your words land. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

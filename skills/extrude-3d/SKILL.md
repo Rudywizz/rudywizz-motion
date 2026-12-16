@@ -1,6 +1,6 @@
 ---
 name: extrude-3d
-description: Extrude 3D — Chunky extruded 3D letters swing in and settle into a slow turn. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Extrude 3D — Chunky extruded 3D letters swing in and settle into a slow turn. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

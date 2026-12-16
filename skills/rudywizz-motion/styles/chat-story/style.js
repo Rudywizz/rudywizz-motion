@@ -102,6 +102,11 @@ export default {
     return { T, colW, colX, headerH, inputH, fs, lh, padX, padY, msgs, areaBottom, initial, typeW: 132 * U, typeH: fs + padY * 2 - (lh - fs) * 0.5 };
   },
 
+  /** Sound effects for `sfx: true`. */
+  sounds(_api, s) {
+    return s.msgs.map((m) => ({ type: 'pop', at: m.at, gain: m.me ? 0.5 : 0.7 }));
+  },
+
   frame(api, t, s) {
     const { ctx, W, H, p, S, ease, prog } = api;
     const U = S * (H > W * 1.2 ? 1.45 : 1);

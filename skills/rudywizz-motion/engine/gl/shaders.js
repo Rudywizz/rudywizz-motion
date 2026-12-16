@@ -152,6 +152,42 @@ void main() {
   o = acc / float(uN);
 }`;
 
+// ---------------------------------------------------------------- depth of field
+export const DOF = CAMERA.replace(/void main[^]*$/, '') + `
+uniform sampler2D uTex; // the frame after the camera
+uniform float uBlur, uDof;
+uniform vec2 uFocus;    // focus point in the scene, 0..1
+
+// distance from the lens plane of a scene point, in units of the focal length
+float depthOf(vec2 uv, vec4 a, vec4 b) {
+  vec2 l = (uv - 0.5) * uRes - vec2(a.x * uRes.x, -a.y * uRes.y);
+  float cr = cos(a.w), sr = sin(a.w);
+  l = mat2(cr, sr, -sr, cr) * (l * a.z);
+  return (-l.x * sin(b.y) + l.y * cos(b.y) * sin(b.x)) / (uRes.y * 1.4);
+}
+
+void main() {
+  vec4 a = uCA[0], b = uCB[0];
+  vec2 q = camUV(vUv, a, b);
+  float far = length((q - uFocus) * uRes) / min(uRes.x, uRes.y);
+  float coc = uBlur + uDof * (0.7 * smoothstep(0.12, 0.75, far) + 2.2 * abs(depthOf(q, a, b) - depthOf(uFocus, a, b)));
+  float r = clamp(coc, 0.0, 1.0) * min(uRes.x, uRes.y) * 0.03;
+  if (r < 0.5) { o = texture(uTex, vUv); return; }
+  // a disc of samples; bright points weigh more, so lights open up into bokeh
+  vec4 acc = vec4(0.0);
+  float w = 0.0;
+  float spin = hash(vUv * uRes) * 6.2832;
+  for (int i = 0; i < 72; i++) {
+    float d = sqrt((float(i) + 0.5) / 72.0);
+    float an = float(i) * 2.39996 + spin;
+    vec4 c = texture(uTex, vUv + vec2(cos(an), sin(an)) * d * r / uRes);
+    float k = 1.0 + 5.0 * pow(luma(c.rgb) * c.a, 4.0);
+    acc += vec4(c.rgb * c.a, c.a) * k;
+    w += k;
+  }
+  o = vec4(acc.rgb / max(acc.a, 1e-4), acc.a / w);
+}`;
+
 // ---------------------------------------------------------------- transitions
 export const TRANSITION = COMMON + `
 uniform sampler2D uA, uB;
@@ -301,6 +337,33 @@ void main() {
     float la = luma(A(uv).rgb);
     float m = smoothstep(la - 0.08, la + 0.08, p * 1.2 - 0.1);
     res = mix(A(uv), B(uv), m);
+  } else if (uType == 21) { // travel: both scenes hang in one space, the camera pulls back, moves over and goes in
+    vec4 acc = vec4(0.0);
+    float gap = 1.08;
+    vec4 wall = mix(A(vec2(0.02, 0.98)), B(vec2(0.02, 0.98)), e) * vec4(vec3(0.45), 1.0);
+    for (int i = 0; i < 16; i++) {
+      float k = (float(i) / 15.0 - 0.5) * bell * 0.07;
+      vec2 c = (uv - 0.5) * (1.0 + 0.42 * bell) + 0.5;
+      vec2 qa = c - uDir * gap * (e + k);
+      vec2 qb = qa + uDir * gap;
+      acc += inside(qa) ? A(qa) : inside(qb) ? B(qb) : wall;
+    }
+    res = acc / 16.0;
+  } else if (uType == 22) { // defocus: the first scene melts into blur, the next one pulls sharp
+    vec4 acc = vec4(0.0);
+    float w = 0.0;
+    float r = bell * bell * 0.06 * min(uRes.x, uRes.y);
+    float m = smoothstep(0.3, 0.7, p);
+    float spin = hash(uv * uRes) * 2.0 * PI;
+    for (int i = 0; i < 64; i++) {
+      float an = float(i) * 2.39996 + spin;
+      vec2 q = uv + vec2(cos(an), sin(an)) * sqrt((float(i) + 0.5) / 64.0) * r / uRes;
+      vec4 c = mix(A(q), B(q), m);
+      float k = 1.0 + 5.0 * bell * pow(luma(c.rgb) * c.a, 4.0);
+      acc += c * k;
+      w += k;
+    }
+    res = acc / w;
   } else {
     res = p < 0.5 ? A(uv) : B(uv);
   }
@@ -393,5 +456,6 @@ void main() {
 export const TRANSITION_IDS = {
   cut: 0, fade: 1, flash: 2, dip: 3, whip: 4, zoom: 5, spin: 6, glitch: 7, ink: 8, burn: 9, liquid: 10,
   iris: 11, wipe: 12, blinds: 13, pixelate: 14, leak: 15, cube: 16, ripple: 17, doors: 18, stretch: 19, luma: 20,
+  travel: 21, defocus: 22,
 };
 export const LOOK_IDS = { none: 0, engrave: 1, sketch: 2, oldphoto: 3, duotone: 4, halftone: 5, posterize: 6, noir: 7 };

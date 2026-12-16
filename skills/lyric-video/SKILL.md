@@ -1,6 +1,6 @@
 ---
 name: lyric-video
-description: Lyric Video — Lyrics light up word by word, pulsing on the beat. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Lyric Video — Lyrics light up word by word, pulsing on the beat. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

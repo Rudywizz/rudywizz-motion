@@ -1,6 +1,6 @@
 ---
 name: text-tunnel
-description: Text Tunnel — Fly down a tunnel built from rings of your words, arrive on the title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Text Tunnel — Fly down a tunnel built from rings of your words, arrive on the title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

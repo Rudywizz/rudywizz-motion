@@ -1,6 +1,6 @@
 ---
 name: story-3d
-description: Story 3D — A tiny 3D film from your script: toy characters act, talk and emote while a virtual director cuts the shots. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Story 3D — A tiny 3D film from your script: toy characters act, talk and emote while a virtual director cuts the shots. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: orbit-ring
-description: Orbit Ring — Text rings spin around a glowing planet. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Orbit Ring — Text rings spin around a glowing planet. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

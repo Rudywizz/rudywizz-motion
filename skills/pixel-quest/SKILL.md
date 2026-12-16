@@ -1,6 +1,6 @@
 ---
 name: pixel-quest
-description: Pixel Quest — 8-bit title screen: the words drop in like a level name. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Pixel Quest — 8-bit title screen: the words drop in like a level name. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

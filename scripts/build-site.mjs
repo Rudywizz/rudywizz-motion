@@ -26,7 +26,7 @@ const GROUPS = [
   ['kinetic', 'Kinetic type', ['word-stack', 'glitch-title', 'scramble', 'ticker-rows', 'typewriter', 'highlight-quote', 'beat-cut', 'lyric-video', 'murmuration', 'neon-sign', 'inflate', 'ink-bleed', 'halftone-press', 'led-marquee', 'split-flap', 'vhs-memory', 'pixel-quest', 'signal-tune']],
   ['3d', '3D', ['extrude-3d', 'cube-spin', 'particle-sphere', 'text-tunnel', 'retro-grid', 'card-carousel']],
   ['social', 'Social & broadcast', ['lower-third', 'chat-story', 'bar-chart', 'countdown', 'cta-follow', 'captions', 'odometer', 'receipt', 'orbit-ring']],
-  ['stories', 'Stories & hosts', ['story-3d', 'doodle-story', 'presenter', 'room', 'editorial']],
+  ['stories', 'Stories & hosts', ['story-3d', 'doodle-story', 'presenter', 'room', 'rain-street', 'editorial']],
   ['maps', 'Maps & history', ['map-route', 'history-title', 'parchment-letter']],
 ];
 // extra gallery tiles that are not a style id of their own
@@ -47,8 +47,12 @@ const EXTRA = {
 const IMAGE_TILES = [
   ['look-engrave', 'image · engrave', 'Turn any photo into a moving engraving', 'render image --image photo.jpg --look engrave'],
   ['look-sketch', 'image · sketch', 'Pencil-sketch look with a hand-held camera', 'render image --image photo.jpg --look sketch'],
-  ['transitions', '20 transitions', 'whip, burn, ink, liquid, glitch, cube, iris…', 'list'],
+  ['one-take', 'one-take template', 'One continuous shot: follow, travel, crane, rack focus', 'render one-take'],
+  ['transitions', '22 transitions', 'whip, burn, ink, liquid, glitch, cube, iris…', 'list'],
 ];
+
+const SITE = path.join(ROOT, 'site');
+const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(SITE, f))).digest('hex').slice(0, 8);
 
 const tiles = [];
 for (const [key, , ids] of GROUPS) {
@@ -83,7 +87,7 @@ const tileHtml = tiles.map((t) => `
         <figcaption>
           <b>${esc(t.name)}</b>
           <span>${esc(t.tagline)}</span>
-          <button class="copy" data-copy="npx rudywizz-motion ${esc(t.cmd)}" aria-label="Copy command for ${esc(t.name)}" title="npx rudywizz-motion ${esc(t.cmd)}">$ ${esc(t.cmd)}</button>
+          <button class="copy" data-copy="npx rudywizz-motion ${esc(t.cmd)}" aria-label="Copy command for ${esc(t.name)}" title="npx rudywizz-motion ${esc(t.cmd)}">${esc(t.cmd)}</button>
         </figcaption>
       </figure>`).join('');
 
@@ -93,133 +97,102 @@ const tplHtml = templates.map((t) => `
 const filters = [['all', `All ${tiles.length}`], ...GROUPS.map(([k, label]) => [k, label])]
   .map(([k, label], i) => `<button class="chip" data-f="${k}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('');
 
+// the shops on the street: sign, heading, text, three previews
+const SHOPS = {
+  kinetic: ['TYPE', 'Words that hit', 'Glitch, stamp, flap, inflate, bleed. Every line is fitted to the frame, so your text never falls off the edge.', ['word-stack', 'glitch-title', 'neon-sign']],
+  '3d': ['3D', 'Titles with weight', 'Extruded letters, spinning cubes, particle globes and tunnels of text, lit and rendered frame by frame.', ['extrude-3d', 'particle-sphere', 'text-tunnel']],
+  social: ['SOCIAL', 'Made for the feed', 'Lower thirds, chat stories, charts, countdowns and captions, with a transparent export for your editor.', ['chat-story', 'bar-chart', 'lower-third']],
+  stories: ['STORIES', 'Somebody to tell it', 'Characters who act out your script, a studio with hosts, and the two robots you are walking with.', ['story-3d-clay', 'room', 'doodle-story']],
+  maps: ['MAPS', 'Take them somewhere', 'Flights over a globe or any country, antique atlases, letters sealed with wax. The maps are built in.', ['map-usa', 'map-japan', 'look-engrave']],
+};
+const LAYERS = [['rain', 'Rain'], ['reflections', 'Reflections'], ['lantern', 'Lantern'], ['lights', 'Film lights'], ['glow', 'Glow'], ['focus', 'Lens blur']];
+const shopHtml = GROUPS.map(([key]) => {
+  const [sign, h, p, shots] = SHOPS[key], n = tiles.filter((t) => t.key === key).length;
+  return `
+  <section class="stop" data-sign="${sign}"><div class="panel">
+    <h2>${h}</h2>
+    <p>${p}</p>
+    <div class="shots">${shots.map((i) => `<img src="gallery/${i}.webp?v=${ver(i)}" width="270" height="480" loading="lazy" alt="${esc(i)} preview">`).join('')}</div>
+    <a class="btn" href="#gallery" data-go="${key}">See all ${n}</a>
+  </div></section>`;
+}).join('');
+
+const DESC = `${Object.keys(styles).length} styles and ${templates.length} templates: kinetic type, 3D titles, maps, characters and short films, all drawn by code. Open-source CLI and Claude Code skills.`;
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rudywizz motion · cinematic motion graphics from code</title>
-<meta name="description" content="${Object.keys(styles).length} animated styles and ${templates.length} templates: kinetic typography, 3D titles, lower thirds, chat stories, maps. Open-source CLI + Claude Code skills. MP4, transparent MOV/WebM, GIF, WebP.">
+<title>rudywizz motion · films and motion graphics from code</title>
+<meta name="description" content="${DESC}">
 <meta property="og:title" content="rudywizz motion">
-<meta property="og:description" content="Cinematic motion graphics, rendered from code. Open source, MIT.">
-<meta property="og:image" content="https://rudywizz.github.io/rudywizz-motion/social-preview.jpg">
+<meta property="og:description" content="${DESC}">
+<meta property="og:image" content="https://rudywizz.github.io/rudywizz-motion/street.jpg">
 <meta property="og:url" content="https://rudywizz.github.io/rudywizz-motion/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070d17">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<style>
-@font-face{font-family:Brico;src:url(fonts/bricolage-800.woff2) format('woff2');font-weight:800;font-display:swap}
-@font-face{font-family:Grotesk;src:url(fonts/space-grotesk-400.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Grotesk;src:url(fonts/space-grotesk-700.woff2) format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:Mono;src:url(fonts/jetbrains-mono-400.woff2) format('woff2');font-weight:400;font-display:swap}
-:root{--bg:#0b0d10;--bg2:#12151a;--line:#232831;--ink:#e6f2ef;--dim:#9aa7a4;--coral:#ff6b5a;--teal:#14b8a6;--r:14px}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Grotesk,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-code,.copy,pre{font-family:Mono,ui-monospace,monospace}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:5;background:rgba(11,13,16,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:16px;height:60px}
-header img{height:30px;width:auto}
-header nav{margin-left:auto;display:flex;gap:18px;font-size:14px}
-header nav a{text-decoration:none;color:var(--dim)}
-header nav a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--bg2);font-size:15px}
-.btn.primary{background:var(--coral);border-color:var(--coral);color:#140605}
-.btn:hover{filter:brightness(1.08)}
-.hero{padding:64px 0 28px;text-align:center}
-.hero h1{font:800 clamp(38px,6.4vw,78px)/1.02 Brico,Grotesk,sans-serif;letter-spacing:-.02em;margin:0 0 18px}
-.hero h1 em{font-style:normal;color:var(--coral)}
-.hero p.lead{max-width:720px;margin:0 auto 26px;color:var(--dim);font-size:clamp(16px,2vw,19px)}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
-.reel{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(255,107,90,.35);max-width:960px;margin:0 auto}
-.reel img{display:block;width:100%;height:auto;aspect-ratio:16/9}
-.facts{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:26px 0 0;color:var(--dim);font-size:14px}
-.facts b{color:var(--ink);font:800 22px Brico,sans-serif;display:block}
-section{padding:56px 0;scroll-margin-top:50px}
-h2{font:800 clamp(28px,3.6vw,42px)/1.1 Brico,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
-.sub{color:var(--dim);margin:0 0 24px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
-.chip{font:700 14px Grotesk,sans-serif;color:var(--dim);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
-.chip[aria-pressed=true]{color:#06100e;background:var(--teal);border-color:var(--teal)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.tile{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
-.tile img{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#000}
-.tile figcaption{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
-.tile b{font-size:15px}
-.tile span{color:var(--dim);font-size:13px;line-height:1.4;flex:1}
-.copy{margin-top:8px;text-align:left;font-size:11px;color:var(--teal);background:#0b0f10;border:1px solid var(--line);border-radius:8px;padding:7px 8px;cursor:copy;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
-.copy.ok{color:var(--coral)}
-.tile[hidden]{display:none}
-pre{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;overflow-x:auto;font-size:14px;line-height:1.7;margin:0}
-pre .c{color:#66736f}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px}
-.card h3{margin:0 0 6px;font-size:17px}
-.card p{margin:0;color:var(--dim);font-size:14.5px}
-.tpl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.tpl li{display:grid;grid-template-columns:150px 54px 1fr;gap:12px;padding:11px 16px;border-top:1px solid var(--line);font-size:14px;align-items:center}
-.tpl li:first-child{border-top:0}
-.tpl code{color:var(--coral)}
-.tpl .fmt{color:var(--teal);font-size:12px}
-.tpl .flow{color:var(--dim)}
-footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--dim);font-size:14px}
-footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
-@media (max-width:640px){
-  header nav a.hide-s{display:none}
-  .tpl li{grid-template-columns:1fr auto}.tpl .flow{grid-column:1/-1}
-  .grid{grid-template-columns:repeat(2,1fr);gap:10px}
-  .copy{display:none}
-}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="site.css?v=${hash('site.css')}">
+<script>
+// the live street needs WebGL2 and a visitor who likes motion; everyone else gets the picture
+try { if (!matchMedia('(prefers-reduced-motion:reduce)').matches && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('live'); } catch (e) {}
+</script>
 </head>
 <body>
 <header><div class="wrap">
   <a href="./" aria-label="rudywizz motion home"><img src="logo-dark.svg" alt="rudywizz motion" width="168" height="30"></a>
   <nav>
+    <a href="#film">Film</a>
     <a href="#gallery">Gallery</a>
-    <a href="#install">Install</a>
+    <a class="hide-s" href="#install">Install</a>
     <a class="hide-s" href="#templates">Templates</a>
-    <a class="hide-s" href="${REPO}/blob/main/skills/rudywizz-motion/SKILL.md">Docs</a>
     <a href="${REPO}">GitHub</a>
   </nav>
 </div></header>
 
 <main>
-<div class="wrap hero">
-  <h1>Motion graphics,<br><em>rendered from code.</em></h1>
-  <p class="lead">Kinetic typography, 3D titles, lower thirds, chat stories, charts, flights across a world map, characters who act out your script and your own mascot as host, with music made by code. One command gives you an MP4, a transparent MOV/WebM for your editor, a GIF or a WebP. No After Effects, no AI video model: every frame is drawn by code, so every render is exact and repeatable.</p>
-  <div class="cta">
-    <a class="btn primary" href="${REPO}">★ Star on GitHub</a>
-    <a class="btn" href="#install">Get started</a>
-  </div>
-  <div class="reel"><img src="gallery/hero.webp?v=${ver('hero')}" width="640" height="360" alt="Showreel: kinetic type, 3D titles, maps and transitions"></div>
-  <div class="facts">
-    <div><b>${Object.keys(styles).length}</b>styles</div>
-    <div><b>${templates.length}</b>templates</div>
-    <div><b>20</b>shader transitions</div>
-    <div><b>19</b>camera moves</div>
-    <div><b>0</b>telemetry</div>
-    <div><b>MIT</b>license</div>
-  </div>
+<div class="walk">
+  <div class="stage" aria-hidden="true"></div>
+  <section class="stop"><div class="panel">
+    <h1>Films drawn by code.</h1>
+    <p>Type a line and get a title, a reel or a short film. <span class="livenote">This street is not a recording: your browser is drawing it now, with the code that renders our film.</span></p>
+    <form class="signform" id="signform">
+      <label for="sign">Write on the neon sign</label>
+      <input id="sign" maxlength="14" placeholder="HELLO" autocomplete="off" spellcheck="false">
+    </form>
+    <button class="cmd" id="signcmd" type="button" data-copy="" aria-label="Copy the command that renders this sign"><code>npx rudywizz-motion render neon-sign --text "HELLO"</code></button>
+    <div class="cta"><a class="btn primary" href="${REPO}">Star on GitHub</a><a class="btn" href="#install">Install</a></div>
+  </div></section>${shopHtml}
+  <section class="stop" data-sign="STUDIO"><div class="panel">
+    <h2>Take the picture apart</h2>
+    <p>Reflections, rain, lens blur, light: each one is a layer you can use in your own styles.<span class="livenote"> Switch one off to see what it was doing.</span></p>
+    <div class="layers" role="group" aria-label="Layers of the picture">${LAYERS.map(([k, l]) => `<button type="button" data-layer="${k}" aria-pressed="true">${l}</button>`).join('')}</div>
+    <a class="btn" href="#film">Watch the film</a>
+  </div></section>
 </div>
 
-<section id="gallery"><div class="wrap">
-  <h2>Gallery</h2>
-  <p class="sub">Every preview is a real render. Click a command to copy it.</p>
-  <div class="chips" role="group" aria-label="Filter styles">${filters}</div>
-  <div class="grid">${tileHtml}
-  </div>
+<section class="s" id="film"><div class="wrap">
+  <h2>One Umbrella</h2>
+  <p class="sub">A 42-second film without a word. The street, the rain, the robots, the score and every sound are code. Turn the sound on.</p>
+  <video controls playsinline preload="none" poster="one-umbrella.jpg" width="1280" height="720"><source src="one-umbrella.mp4" type="video/mp4"></video>
+  <button class="cmd" type="button" data-copy="npx rudywizz-motion render one-umbrella"><code>npx rudywizz-motion render one-umbrella</code></button>
 </div></section>
 
-<section id="install"><div class="wrap">
-  <h2>Install</h2>
+<section class="s" id="install"><div class="wrap">
+  <h2>Make your own</h2>
   <p class="sub">Needs Node 18+ and ffmpeg. Works on Windows, macOS and Linux.</p>
   <div class="cols">
-    <div>
-<pre><span class="c"># CLI</span>
+<pre><span class="c"># Claude Code</span>
+/plugin marketplace add Rudywizz/rudywizz-motion
+/plugin install rudywizz-motion@rudywizz
+
+<span class="c"># any agent that reads skills</span>
+npx skills add Rudywizz/rudywizz-motion
+
+<span class="c"># then just ask</span>
+"a 30-second film about a lighthouse
+ that is afraid of the dark"</pre>
+<pre><span class="c"># or use the CLI yourself</span>
 git clone ${REPO}
 cd rudywizz-motion
 npm install
@@ -228,63 +201,43 @@ npx rudywizz-motion doctor
 
 <span class="c"># first video</span>
 npx rudywizz-motion render glitch-title --text "Hello / world"</pre>
-    </div>
-    <div>
-<pre><span class="c"># Claude Code plugin</span>
-/plugin marketplace add Rudywizz/rudywizz-motion
-/plugin install rudywizz-motion@rudywizz
+  </div>
+  <div class="facts"><span><b>${Object.keys(styles).length}</b> styles</span><span><b>${templates.length}</b> templates</span><span><b>33</b> camera moves</span><span><b>31</b> code-made sounds</span><span><b>MIT</b> license</span><span><b>No</b> telemetry</span></div>
+</div></section>
 
-<span class="c"># any agent that reads skills</span>
-npx skills add Rudywizz/rudywizz-motion
-
-<span class="c"># then just ask</span>
-"a 16:9 YouTube intro for my channel,
- glitchy, then a lower third with my name"</pre>
-    </div>
+<section class="s" id="gallery"><div class="wrap">
+  <h2>Every style</h2>
+  <p class="sub">Each preview is a real render. Click a command to copy it.</p>
+  <div class="chips" role="group" aria-label="Filter styles">${filters}</div>
+  <div class="grid">${tileHtml}
   </div>
 </div></section>
 
-<section id="templates"><div class="wrap">
-  <h2>Templates</h2>
-  <p class="sub">Whole edits in one command: <code>npx rudywizz-motion render stats-recap</code>. Copy the JSON and make it yours.</p>
+<section class="s" id="templates"><div class="wrap">
+  <h2>Whole edits in one command</h2>
+  <p class="sub">Render one by name with <code>npx rudywizz-motion render stats-recap</code>, or copy its JSON and make it yours.</p>
   <ul class="tpl">${tplHtml}
   </ul>
 </div></section>
 
-<section><div class="wrap">
-  <h2>Why it looks better</h2>
-  <p class="sub">A real compositor, not a text-animation toy.</p>
-  <div class="cols">
-    <div class="card"><h3>Frame-perfect</h3><p>Each frame is computed at t = frame / fps and piped to ffmpeg. No screen recording, no dropped frames. Same seed, same video (checked in CI).</p></div>
-    <div class="card"><h3>WebGL2 compositor</h3><p>Camera moves with motion blur, shader transitions, bloom, lens, light leaks, film damage and colour grades on every scene.</p></div>
-    <div class="card"><h3>Every format</h3><p>9:16, 1:1, 4:5 and 16:9 at any size. Text is fitted, wrapped and hyphenated so it never leaves the frame.</p></div>
-    <div class="card"><h3>Transparent output</h3><p>Render with <code>--alpha</code> to ProRes 4444 or VP9 and drop titles onto footage in Premiere, Resolve, Final Cut or CapCut.</p></div>
-    <div class="card"><h3>Your footage</h3><p>Clips and photos get speed ramps, hand-held camera, captions, parallax layers, sketch and engraving looks.</p></div>
-    <div class="card"><h3>Safe to run</h3><p>No network, no telemetry, one dependency. The local render server is bound to 127.0.0.1 behind a random per-run token.</p></div>
+<section class="s"><div class="wrap">
+  <h2>A compositor, not a screen recorder</h2>
+  <div class="why">
+    <div><h3>Frame by frame</h3><p>Each frame is computed at its own time and piped to ffmpeg. No dropped frames. Same seed, same video.</p></div>
+    <div><h3>Camera and light</h3><p>Camera moves with motion blur, depth of field, shader transitions, film damage and colour grades on every scene.</p></div>
+    <div><h3>Sound included</h3><p>Music, rain, steps and whooshes are synthesised and placed on the cuts. No sample packs, no licences to check.</p></div>
+    <div><h3>Every format</h3><p>9:16, 1:1, 4:5 and 16:9 at any size, as MP4, GIF or WebP, or transparent MOV and WebM for Premiere, Resolve and CapCut.</p></div>
+    <div><h3>Your footage</h3><p>Clips and photos get speed ramps, a hand-held camera, captions, parallax, sketch and engraving looks.</p></div>
+    <div><h3>Safe to run</h3><p>No network, no telemetry, one dependency. The render server listens on your own machine only.</p></div>
   </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
   <span>rudywizz motion v${esc(pkg.version)} · MIT · made by <a href="https://github.com/Rudywizz">Rudywizz</a></span>
-  <span><a href="${REPO}">GitHub</a> · <a href="${REPO}/releases">Releases</a> · <a href="${REPO}/discussions">Discussions</a> · <a href="${REPO}/blob/main/README.tr.md">Türkçe</a></span>
+  <span><a href="${REPO}/blob/main/skills/rudywizz-motion/SKILL.md">Docs</a> · <a href="${REPO}/releases">Releases</a> · <a href="${REPO}/discussions">Discussions</a> · <a href="${REPO}/blob/main/README.tr.md">Türkçe</a></span>
 </div></footer>
-
-<script>
-document.querySelectorAll('.chip').forEach(function (c) {
-  c.addEventListener('click', function () {
-    document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); });
-    var f = c.dataset.f;
-    document.querySelectorAll('.tile').forEach(function (t) { t.hidden = f !== 'all' && t.dataset.k !== f; });
-  });
-});
-document.querySelectorAll('.copy').forEach(function (b) {
-  b.addEventListener('click', function () {
-    var done = function () { var o = b.textContent; b.textContent = 'Copied ✓'; b.classList.add('ok'); setTimeout(function () { b.textContent = o; b.classList.remove('ok'); }, 1200); };
-    if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, function () {});
-  });
-});
-</script>
+<script type="module" src="page.js?v=${hash('page.js')}"></script>
 </body>
 </html>
 `;
@@ -296,6 +249,18 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 for (const f of fs.readdirSync(path.join(ROOT, 'gallery'))) if (f.endsWith('.webp')) fs.copyFileSync(path.join(ROOT, 'gallery', f), path.join(OUT, 'gallery', f));
+for (const f of ['site.css', 'page.js', 'street.js']) fs.copyFileSync(path.join(SITE, f), path.join(OUT, f));
+// the live street runs the engine's own files, with the same folders so their imports work
+for (const f of ['engine/cine3d.js', 'engine/vendor/three.bundle.min.js', 'engine/vendor/THREE-LICENSE', 'styles/rain-street/style.js', 'styles/rain-street/bots.js', 'styles/rain-street/street.js']) {
+  fs.mkdirSync(path.dirname(path.join(OUT, 'live', f)), { recursive: true });
+  fs.copyFileSync(path.join(ENGINE, f), path.join(OUT, 'live', f));
+}
+for (const f of ['street.js', 'live/engine/cine3d.js', 'live/styles/rain-street/style.js', 'live/styles/rain-street/bots.js', 'live/styles/rain-street/street.js']) {
+  for (const [, to] of fs.readFileSync(path.join(OUT, f), 'utf8').matchAll(/^(?:import|export)[^'"\n]*from\s+['"](\.[^'"]+)['"]/gm)) {
+    if (!fs.existsSync(path.join(OUT, path.dirname(f), to))) throw new Error(`build-site: ${f} imports ${to}, which is not on the site`);
+  }
+}
+for (const f of ['one-umbrella.mp4', 'one-umbrella.jpg', 'street.jpg', 'street-tall.jpg']) fs.copyFileSync(path.join(ROOT, 'gallery', f), path.join(OUT, f));
 fs.copyFileSync(path.join(ROOT, '.github', 'logo', 'logo-dark.svg'), path.join(OUT, 'logo-dark.svg'));
 fs.copyFileSync(path.join(ROOT, '.github', 'social-preview.jpg'), path.join(OUT, 'social-preview.jpg'));
 fs.copyFileSync(path.join(ROOT, '.github', 'logo', 'favicon.svg'), path.join(OUT, 'favicon.svg'));
@@ -305,5 +270,7 @@ for (const [src, dst] of [
   ['space-grotesk-latin-400-normal.woff2', 'space-grotesk-400.woff2'],
   ['space-grotesk-latin-700-normal.woff2', 'space-grotesk-700.woff2'],
   ['jetbrains-mono-latin-400-normal.woff2', 'jetbrains-mono-400.woff2'],
+  ['tilt-neon-latin-400-normal.woff2', 'tilt-neon.woff2'],
+  ['tilt-neon-latin-ext-400-normal.woff2', 'tilt-neon-ext.woff2'],
 ]) fs.copyFileSync(path.join(FONTS, src), path.join(OUT, 'fonts', dst));
 console.log(`site → ${path.relative(ROOT, OUT) || OUT}  (${tiles.length} tiles, ${templates.length} templates)`);

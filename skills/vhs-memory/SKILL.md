@@ -1,6 +1,6 @@
 ---
 name: vhs-memory
-description: VHS Memory — Home-video tape: PLAY, tracking noise, date stamp. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "VHS Memory — Home-video tape: PLAY, tracking noise, date stamp. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

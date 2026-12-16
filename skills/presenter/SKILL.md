@@ -1,6 +1,6 @@
 ---
 name: presenter
-description: Presenter — Your own pixel mascot hosts the video: lip-synced to your voice-over, posing, blinking and passing the word to Bit the robot. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Presenter — Your own pixel mascot hosts the video: lip-synced to your voice-over, posing, blinking and passing the word to Bit the robot. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

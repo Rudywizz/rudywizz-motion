@@ -1,6 +1,6 @@
 ---
 name: odometer
-description: Odometer — Rolling digit drums count up to your number. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Odometer — Rolling digit drums count up to your number. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

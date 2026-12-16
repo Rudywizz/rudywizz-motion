@@ -1,6 +1,6 @@
 ---
 name: doodle-story
-description: Doodle Story — Hand-drawn characters on paper: boiling ink lines, watercolour fills, 34 emotions, your script. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Doodle Story — Hand-drawn characters on paper: boiling ink lines, watercolour fills, 34 emotions, your script. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

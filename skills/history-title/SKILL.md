@@ -1,6 +1,6 @@
 ---
 name: history-title
-description: History Title — Documentary chapter card: gilded year counter + title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "History Title — Documentary chapter card: gilded year counter + title. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: chat-story
-description: Chat Story — A text conversation plays out: typing dots, springy bubbles, auto-scroll. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name.
+description: "Chat Story — A text conversation plays out: typing dots, springy bubbles, auto-scroll. Renders a video with the rudywizz-motion engine. Use when the user asks for this look by name."
 argument-hint: "<text>"
 ---
 
