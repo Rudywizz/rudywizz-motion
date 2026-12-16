@@ -16,6 +16,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - **`rain-street` and the template `one-umbrella`:** a 42-second wordless short film (16:9 and 9:16) with its own score, rendered in about half a minute.
 - **`engine/cine3d.js`:** a film camera for three.js styles: planar reflections on wet ground, depth of field, contact shadows, HDR bloom and grade, rain that catches the light.
 - **16 more sounds:** ambiences (`rain`, `patter`, `hum`, `thunder`…), foley (`step`, `splash`, `drip`, `cloth`…) and instruments that play a `note` (`felt`, `celesta`, `strings`). Events also take `fade` and `room` (reverb).
+- **New website:** the film's street is drawn live in the browser. Scrolling walks Bit past a shop for each group of styles, visitors write on the neon sign, and every layer of the picture can be switched off. Phones, reduced motion and slow devices are covered.
 - **`DIRECTOR.md`:** how an agent should direct a film with this engine: story, one visual rule, shot plan, sound map, review.
 
 ### Changed

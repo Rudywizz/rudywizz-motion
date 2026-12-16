@@ -15,7 +15,8 @@ float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a
 `;
 
 export class CineRig {
-  constructor(W, H) {
+  /** taps: samples of the lens blur. A video render can afford 160; a live page wants 40-60. */
+  constructor(W, H, { taps = 160 } = {}) {
     this.W = W;
     this.H = H;
     this.canvas = document.createElement('canvas');
@@ -23,7 +24,7 @@ export class CineRig {
     r.setPixelRatio(1);
     r.setSize(W, H, false);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NoToneMapping;
     const hdr = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.main = new THREE.WebGLRenderTarget(W, H, { ...hdr, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.FloatType) });
@@ -81,8 +82,8 @@ export class CineRig {
         float a0 = abs(c0.a);
         vec3 acc = c0.rgb; float w = 1.0;
         float spin = h21(gl_FragCoord.xy) * 0.6;
-        for (int i = 0; i < 160; i++) {
-          float r = maxC * sqrt((float(i) + 0.5) / 160.0), a = float(i) * 2.39996 + spin;
+        for (int i = 0; i < ${taps}; i++) {
+          float r = maxC * sqrt((float(i) + 0.5) / ${taps}.0), a = float(i) * 2.39996 + spin;
           vec4 s = texture2D(tIn, vUv + vec2(cos(a), sin(a)) * r / res);
           float sa = abs(s.a);
           if (s.a > c0.a) sa = min(sa, a0 * 1.5); // the background never bleeds over something sharp in front of it
@@ -127,6 +128,22 @@ export class CineRig {
         c += (h21(gl_FragCoord.xy + fract(time * 7.3) * 91.0) - 0.5) / 160.0; // no banding in the dark
         gl_FragColor = vec4(c * fade, 1.0);
       }`);
+  }
+
+  resize(W, H) {
+    if (W === this.W && H === this.H) return;
+    this.W = W;
+    this.H = H;
+    this.renderer.setSize(W, H, false);
+    for (const t of [this.main, this.mirror, this.soft, this.lens]) t.setSize(W, H);
+    let w = W, h = H;
+    for (const pair of this.mips) {
+      w = Math.max(2, w >> 1);
+      h = Math.max(2, h >> 1);
+      pair.forEach((t) => t.setSize(w, h));
+    }
+    for (const m of [this.pAo, this.pDof, this.pOut]) m.uniforms.res.value.set(W, H);
+    this.pAo.uniforms.maxC.value = this.pDof.uniforms.maxC.value = H * 0.022;
   }
 
   #run(mat, target) {
@@ -224,12 +241,13 @@ export function wetGround(shared, size = 90) {
       tMirror: { value: null },
       mirrorM: { value: new THREE.Matrix4() },
       rain: { value: 1 },
+      wet: { value: 1 },
       steps: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) }, // x, z, time, strength
       pools: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 0)) }, // extra puddles: x, z, radius
     },
     vertexShader: /* glsl */ `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vW; uniform sampler2D tMirror; uniform mat4 mirrorM; uniform float time, rain, fogK; uniform vec3 fogColor;
+      varying vec3 vW; uniform sampler2D tMirror; uniform mat4 mirrorM; uniform float time, rain, wet, fogK; uniform vec3 fogColor;
       uniform vec3 lp[${MAX_LIGHTS}], lc[${MAX_LIGHTS}]; uniform vec4 shelter[2], steps[6]; uniform vec3 pools[4];
       ${NOISE}
       vec2 rings(vec2 p, float s, float rate) {
@@ -279,7 +297,7 @@ export function wetGround(shared, size = 90) {
           vec2 s = uv + dir + vec2((h21(gl_FragCoord.yx + float(i) * 3.1) - 0.5) * spread * 0.35, k * spread);
           refl += min(texture2D(tMirror, clamp(s, 0.002, 0.998)).rgb, vec3(9.0)) * g; w += g;
         }
-        refl /= w;
+        refl *= wet / w;
         float fr = pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
         float k = mix(mix(0.34, 0.95, fr), mix(0.6, 1.0, fr), pud) * (1.0 - joint * 0.75);
 

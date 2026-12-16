@@ -3,7 +3,7 @@
 // so when Bit gives the umbrella away, the warmth leaves with it, and when it comes back, so does Bit.
 import { THREE, CineRig, wetGround, rainfall, weatherUniforms, MAX_LIGHTS } from '../../engine/cine3d.js';
 import { Bit, Tiny, Umbrella } from './bots.js';
-import { buildStreet, cardboard } from './street.js';
+import { buildStreet, cardboard, filmShops } from './street.js';
 
 export const LENGTH = 42;
 const BOX = [2.9, -2.35];
@@ -60,7 +60,7 @@ const bitPower = (t) => {
 };
 
 /** The whole performance at time t. */
-function act(t) {
+export function act(t) {
   const b = bitPath(t);
   const blink = (seed) => { const k = (t * 0.31 + seed) % 1; return k < 0.035 ? 0.1 : 1; };
   // ── Bit ──
@@ -124,7 +124,7 @@ function act(t) {
 // ── shots ───────────────────────────────────────────────────────────────────
 // `tall` reframes a shot for 9:16: k widens the lens, l moves the point the camera looks at.
 // each: from, cam(u 0..1, t, people) → { p, l, fov, f: focus point, ap: aperture }, rim / key: the film lights that follow the subject
-const SHOTS = [
+export const SHOTS = [
   { name: 'puddle', from: 0, ap: 0.005, cam: (u, t, w) => { const e = smooth(clamp((t - 2.3) / 1.9)); return { p: [w.x * 0.8 - 0.35 + 0.25 * u, 0.8 - 0.2 * e, 3.5 - 0.1 * u], l: [w.x * 0.85 - 0.35, -0.88 + 1.66 * e, 0], fov: 37, f: 'bit' }; } },
   { name: 'street', from: 4.2, ap: 0.018, cam: (u) => ({ p: [4.1 - 0.5 * u, 0.82 + 0.1 * u, 2.2 - 0.1 * u], l: [-2.5, 1.5 - 0.15 * u, -0.75], fov: 38, f: 'bit' }) },
   { name: 'notice', from: 8.7, ap: 0.03, cam: (u) => ({ p: [3.75 - 0.25 * u, 0.58, -1.95 + 0.12 * u], l: [1.62, 0.92, 0.2], fov: 33, f: 'bitFace' }) },
@@ -242,80 +242,7 @@ export default {
     part: 'Play only a part of the film: [from, to] in seconds (0-42). Set `duration` to the same length for normal speed',
   },
 
-  async setup(api) {
-    const { W, H, p } = api;
-    const rnd = api.rng(p.seed || 7);
-    const rig = new CineRig(W, H);
-    const scene = new THREE.Scene();
-    const fog = new THREE.Color('#0b1524');
-    scene.background = fog;
-    scene.fog = new THREE.FogExp2(fog, 0.034);
-    // what glossy things reflect: a dark sky with coloured strips of light
-    const env = new THREE.Scene();
-    env.background = new THREE.Color('#070c15');
-    for (const [c, k, x, y, z, w, h] of [['#ff3d9a', 5, -6, 1.5, -5, 4, 1.2], ['#2fd5ff', 6, 6, 1.5, -5, 4, 1.2], ['#bfe4ff', 9, 0, 7, 3, 3, 2], ['#5c7dff', 3, 0, 2, 8, 9, 1.4], ['#9fd4ff', 4, -8, 4, 4, 1.4, 4]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
-      m.position.set(x, y, z);
-      m.lookAt(0, 0, 0);
-      env.add(m);
-    }
-    scene.environment = new THREE.PMREMGenerator(rig.renderer).fromScene(env, 0.03).texture;
-    scene.environmentIntensity = 0.55;
-    scene.add(new THREE.HemisphereLight('#5f86b8', '#141a24', 0.75));
-
-    const street = buildStreet(p.signs, rnd);
-    scene.add(street.group);
-    for (const l of street.lights) if (l.real) {
-      const q = new THREE.PointLight(l.color, l.real, 9, 1.8);
-      q.position.copy(l.pos);
-      scene.add(q);
-    }
-    const box = cardboard(rnd);
-    box.position.set(BOX[0], 0, BOX[1]);
-    box.rotation.y = -0.42;
-    scene.add(box);
-
-    const shared = weatherUniforms();
-    shared.fogColor.value = fog;
-    const ground = wetGround(shared);
-    scene.add(ground);
-    ground.material.uniforms.pools.value[0].set(-2.75, 1.25, 2.5);
-    ground.material.uniforms.pools.value[1].set(2.1, -0.55, 0.8);
-    ground.material.uniforms.pools.value[2].set(MEET + 0.5, 0.75, 1.1);
-    ground.material.uniforms.pools.value[3].set(10.2, 0.2, 1.5);
-    const rain = rainfall(shared, 11000, p.seed || 7);
-    scene.add(rain);
-
-    const bit = new Bit(), tiny = new Tiny(), umbrella = new Umbrella(p.umbrella);
-    scene.add(bit.root, tiny.root, umbrella.root);
-
-    // film lights: a cold rim from behind and a soft key from the camera side; both follow the subject
-    const spot = (c, i, angle, shadow) => {
-      const s = new THREE.SpotLight(c, i, 14, angle, 0.8, 1.6);
-      if (shadow) {
-        s.castShadow = true;
-        s.shadow.mapSize.set(2048, 2048);
-        s.shadow.bias = -0.0004;
-        s.shadow.normalBias = 0.02;
-        s.shadow.radius = 5;
-        s.shadow.camera.near = 0.5;
-      }
-      scene.add(s, s.target);
-      return s;
-    };
-    const rim = spot('#8fd0ff', 60, 0.5, true), key = spot('#a8c4ea', 9, 0.6, false);
-
-    // distance walked, for feet that don't slide
-    const FPS = 240, dist = new Float32Array(Math.ceil(LENGTH * FPS) + 2);
-    let prev = bitPath(0);
-    for (let i = 1; i < dist.length; i++) {
-      const b = bitPath(i / FPS), d = Math.hypot(b.x - prev.x, b.z - prev.z);
-      dist[i] = dist[i - 1] + (d < 0.1 ? d : 0);
-      prev = b;
-    }
-    const camera = new THREE.PerspectiveCamera(35, W / H, 0.08, 90);
-    return { rig, scene, street, shared, ground, rain, bit, tiny, umbrella, rim, key, camera, dist, FPS, portrait: H > W };
-  },
+  setup: (api) => createWorld({ W: api.W, H: api.H, p: api.p, rnd: api.rng(api.p.seed || 7) }),
 
   sounds: ({ p }) => {
     const [a, b] = span(p), k = p.duration / (b - a);
@@ -330,88 +257,8 @@ export default {
     // a shorter scene plays the same film faster; by default one second is one second
     const [from, to] = span(p);
     const t = clamp(from + (tIn / p.duration) * (to - from), 0, LENGTH);
-    const a = act(t);
-    const i = SHOTS.findLastIndex((q) => t >= q.from);
-    const shot = SHOTS[i], end = SHOTS[i + 1]?.from ?? LENGTH;
-
-    a.bit.dist = s.dist[Math.min(s.dist.length - 1, Math.round(t * s.FPS))];
-    s.bit.pose(a.bit);
-    // ── who holds the umbrella ──
-    const U = s.umbrella, hand = s.bit.handWorld[1];
-    const sway = Math.sin(t * 1.9) * 0.02;
-    let shelter = 1;
-    if (a.riding) {
-      // on Bit's head, all the way home
-      const top = V(-0.06, 0.475, 0.0).applyMatrix4(s.bit.head.matrixWorld);
-      s.tiny.pose({ ...a.tiny, x: top.x, y: top.y - 0.03, z: top.z, yaw: a.bit.yaw + 0.25 + a.bit.headYaw * 0.5, legs: 0, pitch: 0, roll: Math.sin(t * 6.2) * 0.04, grip: 0, shiver: 0, turn: kf(t, [[37, 0], [38, 0.5]]), step: 0 });
-      U.pose(hand, sway, 0.1 + sway, 0.4, 1);
-    } else {
-      s.tiny.pose(a.tiny);
-      if (a.saved) {
-        const on = smooth(clamp((t - 30.2) / 1.7)); // it comes in from the side, light first
-        if (t < 28.5) U.pose(V(...PLANT), 0.08, 0.16, 0.2, 1); // left behind, a warm blur far back in the street
-        else U.pose(s.tiny.handWorld[0].clone().lerp(s.tiny.handWorld[1], 0.5).add(V(0.02, -0.08, 0)), 0.34 + sway, 0.36 + sway, 0.4, on);
-        shelter = t < 28.5 ? 1 : on;
-      } else {
-        const g = kf(t, [[19.3, 0], [20.7, 1]]);
-        const held = hand.clone();
-                U.pose(held.lerp(V(...PLANT), g).add(V(0, Math.sin(g * Math.PI) * 0.2, 0)), sway * (1 - g) - 0.2 * g, (0.1 + sway) * (1 - g) - 0.26 * g, 0.4 - 0.2 * g, 1);
-        if (g > 0 && t < 22.2) {
-          // both hands stay on the pole until it stands by itself, sliding up as it goes down
-          const grip = (k, w) => [...s.bit.root.worldToLocal(U.root.localToWorld(V(0, k, 0))).toArray(), w];
-          const w = kf(t, [[21.3, 1], [22.2, 0]]);
-          s.bit.pose({ ...a.bit, hands: [grip(0.12 + 0.28 * g, kf(t, [[19.3, 0], [19.9, 1], [21.2, 1], [22, 0]])), grip(0.2 * g, w)] });
-        }
-      }
-    }
-    s.tiny.root.visible = a.riding || !a.saved || t >= 30.2;
-
-    // ── camera ──
-    const face = V(0, 0.25, 0.2).applyMatrix4(s.bit.head.matrixWorld);
-    const tinyAt = s.tiny.body.getWorldPosition(V(0, 0, 0)).add(V(0, 0.12, 0.08));
-    const c = shot.cam(clamp((t - shot.from) / (end - shot.from)), t, a.bit);
-    const tall = s.portrait ? shot.tall || {} : null;
-    if (tall?.l) c.l = c.l.map((v, j) => v + tall.l(clamp((t - shot.from) / (end - shot.from)))[j]);
-    const n = (k, f) => Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 2.3 + k * 3.1) * 0.4;
-    const cam = s.camera;
-    cam.position.set(c.p[0] + n(1, 0.8) * 0.008, c.p[1] + n(2, 0.9) * 0.007, c.p[2] + n(3, 0.7) * 0.008);
-    cam.up.set(n(4, 0.6) * 0.003, 1, 0);
-    cam.lookAt(c.l[0] + n(5, 0.7) * 0.006, c.l[1] + n(6, 0.8) * 0.006, c.l[2]);
-    cam.fov = tall ? c.fov * (tall.k || 1.35) : c.fov;
-    cam.aspect = W / H;
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
-    const aim = c.f === 'bit' || c.f === 'bitFace' ? face : c.f === 'tiny' ? tinyAt : c.f === 'between' ? face.clone().lerp(tinyAt, 0.5) : V(...c.f);
-    const focus = -aim.clone().applyMatrix4(cam.matrixWorldInverse).z;
-
-    // ── light ──
-    const sub = shot.name === 'box' ? V(BOX[0], 0.3, BOX[1]) : V(a.bit.x, 0.6, a.bit.z);
-    const fwd = sub.clone().sub(cam.position).setY(0).normalize(), side = V(-fwd.z, 0, fwd.x);
-    s.rim.position.copy(sub).addScaledVector(fwd, 2.4).addScaledVector(side, -1.5).setY(3.3);
-    if (s.rim.position.z < -2.75) s.rim.position.z = -2.7; // never inside a wall
-    s.rim.target.position.copy(sub);
-    s.rim.intensity = shot.name === 'dark' ? 34 : 60;
-    s.key.position.copy(sub).addScaledVector(fwd, -2.6).addScaledVector(side, 1.8).setY(2.2);
-    s.key.target.position.copy(sub);
-    s.key.intensity = { dark: 2.2, box: 7, puddle: 5 }[shot.name] ?? 9;
-
-    // ── weather ──
-    const u = s.shared;
-    u.time.value = t;
-    const L = [{ pos: U.lampWorld, color: U.light.color, k: 2.6 * (U.light.intensity / 4.2) }, { pos: face, color: FACE, k: 0.5 * a.bit.face.power }, { pos: s.rim.position, color: s.rim.color, k: 5 }, ...s.street.lights].slice(0, MAX_LIGHTS);
-    L.forEach((l, j) => {
-      u.lp.value[j].copy(l.pos);
-      u.lc.value[j].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.k);
-    });
-    u.shelter.value[0].set(U.topWorld.x, U.topWorld.y, U.topWorld.z, 0.76 * shelter);
-    s.ground.material.uniforms.steps.value.forEach((v) => v.set(0, 0, -99, 0));
-    s.street.update(t);
-    if (t < 4.2) [[-3.5, 0.3, 0.8], [-3.18, 0.1, 1.3], [-2.87, 0.3, 1.82], [-2.56, 0.1, 2.32], [-2.25, 0.3, 2.82], [-1.94, 0.1, 3.32]].forEach(([x, z, at], j) => s.ground.material.uniforms.steps.value[j].set(x, z, at, 1));
-    const fwd3 = V(0, 0, -1).transformDirection(cam.matrixWorld);
-    s.rain.material.uniforms.center.value.copy(cam.position).addScaledVector(fwd3.setY(0), 5.5).setY(3.4);
-
     const fade = Math.min(smooth(clamp((t + 0.12) / 0.8)), 1 - smooth(clamp((t - 40.6) / 1.2)));
-    ctx.drawImage(s.rig.render(s.scene, cam, { ground: s.ground, hideInMirror: [...s.street.hide], focus, aperture: shot.ap, ao: 1, bloom: 0.11, exposure: 1.15, fade, time: t }), 0, 0, W, H);
+    ctx.drawImage(renderFilm(s, t, { fade }), 0, 0, W, H);
 
     // ── title ──
     const k = smooth(clamp((t - 38.1) / 1.2)) * (1 - smooth(clamp((t - 40.6) / 1)));
@@ -436,3 +283,178 @@ export default {
   },
 };
 const FACE = new THREE.Color('#25f0d4');
+const PUDDLE_STEPS = [[-3.5, 0.3, 0.8], [-3.18, 0.1, 1.3], [-2.87, 0.3, 1.82], [-2.56, 0.1, 2.32], [-2.25, 0.3, 2.82], [-1.94, 0.1, 3.32]];
+
+/** Build the street, the robots and the lights. `shops` makes another street than the film's (see street.js). */
+export function createWorld({ W, H, p, rnd, shops = null, streetOptions, taps = 160, drops = 11000 }) {
+  const rig = new CineRig(W, H, { taps });
+  const scene = new THREE.Scene();
+  const fog = new THREE.Color('#0b1524');
+  scene.background = fog;
+  scene.fog = new THREE.FogExp2(fog, 0.034);
+  // what glossy things reflect: a dark sky with coloured strips of light
+  const env = new THREE.Scene();
+  env.background = new THREE.Color('#070c15');
+  for (const [c, k, x, y, z, w, h] of [['#ff3d9a', 5, -6, 1.5, -5, 4, 1.2], ['#2fd5ff', 6, 6, 1.5, -5, 4, 1.2], ['#bfe4ff', 9, 0, 7, 3, 3, 2], ['#5c7dff', 3, 0, 2, 8, 9, 1.4], ['#9fd4ff', 4, -8, 4, 4, 1.4, 4]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    env.add(m);
+  }
+  scene.environment = new THREE.PMREMGenerator(rig.renderer).fromScene(env, 0.03).texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new THREE.HemisphereLight('#5f86b8', '#141a24', 0.75));
+
+  const street = buildStreet(shops || filmShops(p.signs), rnd, streetOptions);
+  scene.add(street.group);
+  for (const l of street.lights) if (l.real) {
+    const q = new THREE.PointLight(l.color, l.real, 9, 1.8);
+    q.position.copy(l.pos);
+    scene.add(q);
+  }
+  if (!shops) {
+    const box = cardboard(rnd);
+    box.position.set(BOX[0], 0, BOX[1]);
+    box.rotation.y = -0.42;
+    scene.add(box);
+  }
+
+  const shared = weatherUniforms();
+  shared.fogColor.value = fog;
+  const ground = wetGround(shared);
+  scene.add(ground);
+  ground.material.uniforms.pools.value[0].set(-2.75, 1.25, 2.5);
+  ground.material.uniforms.pools.value[1].set(2.1, -0.55, 0.8);
+  ground.material.uniforms.pools.value[2].set(MEET + 0.5, 0.75, 1.1);
+  ground.material.uniforms.pools.value[3].set(10.2, 0.2, 1.5);
+  const rain = rainfall(shared, drops, p.seed || 7);
+  scene.add(rain);
+
+  const bit = new Bit(), tiny = new Tiny(), umbrella = new Umbrella(p.umbrella);
+  scene.add(bit.root, tiny.root, umbrella.root);
+
+  // film lights: a cold rim from behind and a soft key from the camera side; both follow the subject
+  const spot = (c, i, angle, shadow) => {
+    const s = new THREE.SpotLight(c, i, 14, angle, 0.8, 1.6);
+    if (shadow) {
+      s.castShadow = true;
+      s.shadow.mapSize.set(2048, 2048);
+      s.shadow.bias = -0.0004;
+      s.shadow.normalBias = 0.02;
+      s.shadow.radius = 5;
+      s.shadow.camera.near = 0.5;
+    }
+    scene.add(s, s.target);
+    return s;
+  };
+  const rim = spot('#8fd0ff', 60, 0.5, true), key = spot('#a8c4ea', 9, 0.6, false);
+
+  // distance walked, for feet that don't slide
+  const FPS = 240, dist = new Float32Array(Math.ceil(LENGTH * FPS) + 2);
+  let prev = bitPath(0);
+  for (let i = 1; i < dist.length; i++) {
+    const b = bitPath(i / FPS), d = Math.hypot(b.x - prev.x, b.z - prev.z);
+    dist[i] = dist[i - 1] + (d < 0.1 ? d : 0);
+    prev = b;
+  }
+  const camera = new THREE.PerspectiveCamera(35, W / H, 0.08, 90);
+  return { rig, scene, street, shared, ground, rain, bit, tiny, umbrella, rim, key, camera, dist, FPS, portrait: H > W };
+}
+
+/** Pose and photograph the film at second t. Returns the canvas. */
+export function renderFilm(s, t, o = {}) {
+  const a = act(t);
+  const i = SHOTS.findLastIndex((q) => t >= q.from);
+  const shot = SHOTS[i], end = SHOTS[i + 1]?.from ?? LENGTH;
+
+  a.bit.dist = s.dist[Math.min(s.dist.length - 1, Math.round(t * s.FPS))];
+  s.bit.pose(a.bit);
+  // ── who holds the umbrella ──
+  const U = s.umbrella, hand = s.bit.handWorld[1];
+  const sway = Math.sin(t * 1.9) * 0.02;
+  let shelter = 1;
+  if (a.riding) {
+    // on Bit's head, all the way home
+    const top = V(-0.06, 0.475, 0.0).applyMatrix4(s.bit.head.matrixWorld);
+    s.tiny.pose({ ...a.tiny, x: top.x, y: top.y - 0.03, z: top.z, yaw: a.bit.yaw + 0.25 + a.bit.headYaw * 0.5, legs: 0, pitch: 0, roll: Math.sin(t * 6.2) * 0.04, grip: 0, shiver: 0, turn: kf(t, [[37, 0], [38, 0.5]]), step: 0 });
+    U.pose(hand, sway, 0.1 + sway, 0.4, 1);
+  } else {
+    s.tiny.pose(a.tiny);
+    if (a.saved) {
+      const on = smooth(clamp((t - 30.2) / 1.7)); // it comes in from the side, light first
+      if (t < 28.5) U.pose(V(...PLANT), 0.08, 0.16, 0.2, 1); // left behind, a warm blur far back in the street
+      else U.pose(s.tiny.handWorld[0].clone().lerp(s.tiny.handWorld[1], 0.5).add(V(0.02, -0.08, 0)), 0.34 + sway, 0.36 + sway, 0.4, on);
+      shelter = t < 28.5 ? 1 : on;
+    } else {
+      const g = kf(t, [[19.3, 0], [20.7, 1]]);
+      const held = hand.clone();
+      U.pose(held.lerp(V(...PLANT), g).add(V(0, Math.sin(g * Math.PI) * 0.2, 0)), sway * (1 - g) - 0.2 * g, (0.1 + sway) * (1 - g) - 0.26 * g, 0.4 - 0.2 * g, 1);
+      if (g > 0 && t < 22.2) {
+        // both hands stay on the pole until it stands by itself, sliding up as it goes down
+        const grip = (k, w) => [...s.bit.root.worldToLocal(U.root.localToWorld(V(0, k, 0))).toArray(), w];
+        const w = kf(t, [[21.3, 1], [22.2, 0]]);
+        s.bit.pose({ ...a.bit, hands: [grip(0.12 + 0.28 * g, kf(t, [[19.3, 0], [19.9, 1], [21.2, 1], [22, 0]])), grip(0.2 * g, w)] });
+      }
+    }
+  }
+  s.tiny.root.visible = a.riding || !a.saved || t >= 30.2;
+
+  // ── camera ──
+  const face = V(0, 0.25, 0.2).applyMatrix4(s.bit.head.matrixWorld);
+  const tinyAt = s.tiny.body.getWorldPosition(V(0, 0, 0)).add(V(0, 0.12, 0.08));
+  const c = shot.cam(clamp((t - shot.from) / (end - shot.from)), t, a.bit);
+  const tall = s.portrait ? shot.tall || {} : null;
+  if (tall?.l) c.l = c.l.map((v, j) => v + tall.l(clamp((t - shot.from) / (end - shot.from)))[j]);
+  const n = (k, f) => Math.sin(t * f + k) * 0.6 + Math.sin(t * f * 2.3 + k * 3.1) * 0.4;
+  const cam = s.camera;
+  cam.position.set(c.p[0] + n(1, 0.8) * 0.008, c.p[1] + n(2, 0.9) * 0.007, c.p[2] + n(3, 0.7) * 0.008);
+  cam.up.set(n(4, 0.6) * 0.003, 1, 0);
+  cam.lookAt(c.l[0] + n(5, 0.7) * 0.006, c.l[1] + n(6, 0.8) * 0.006, c.l[2]);
+  cam.fov = tall ? c.fov * (tall.k || 1.35) : c.fov;
+  cam.aspect = s.rig.W / s.rig.H;
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  const aim = c.f === 'bit' || c.f === 'bitFace' ? face : c.f === 'tiny' ? tinyAt : c.f === 'between' ? face.clone().lerp(tinyAt, 0.5) : V(...c.f);
+  return expose(s, { t, aim, shot, shelter, subject: shot.name === 'box' ? V(BOX[0], 0.3, BOX[1]) : V(a.bit.x, 0.6, a.bit.z), power: a.bit.face.power, steps: t < 4.2 ? PUDDLE_STEPS : [], ...o });
+}
+
+/** Light what has been posed, set the weather and take the picture with s.camera. `aim`: the point in focus. */
+export function expose(s, { t, aim, subject, shot, shelter = 1, power = 1, steps = [], fade = 1, layers = {} }) {
+  // ── light ──
+  const cam = s.camera, sub = subject, U = s.umbrella;
+  const focus = -aim.clone().applyMatrix4(cam.matrixWorldInverse).z;
+  const fwd = sub.clone().sub(cam.position).setY(0).normalize(), side = V(-fwd.z, 0, fwd.x);
+  s.rim.position.copy(sub).addScaledVector(fwd, 2.4).addScaledVector(side, -1.5).setY(3.3);
+  if (s.rim.position.z < -2.75) s.rim.position.z = -2.7; // never inside a wall
+  s.rim.target.position.copy(sub);
+  s.rim.intensity = shot.name === 'dark' ? 34 : 60;
+  s.key.position.copy(sub).addScaledVector(fwd, -2.6).addScaledVector(side, 1.8).setY(2.2);
+  s.key.target.position.copy(sub);
+  s.key.intensity = { dark: 2.2, box: 7, puddle: 5 }[shot.name] ?? 9;
+
+  // ── weather ──
+  const u = s.shared;
+  u.time.value = t;
+  const L = [{ pos: U.lampWorld, color: U.light.color, k: 2.6 * (U.light.intensity / 4.2) }, { pos: V(0, 0.25, 0.2).applyMatrix4(s.bit.head.matrixWorld), color: FACE, k: 0.5 * power }, { pos: s.rim.position, color: s.rim.color, k: 5 }, ...s.street.lights].slice(0, MAX_LIGHTS);
+  L.forEach((l, j) => {
+    u.lp.value[j].copy(l.pos);
+    u.lc.value[j].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.k);
+  });
+  u.shelter.value[0].set(U.topWorld.x, U.topWorld.y, U.topWorld.z, 0.76 * shelter);
+  s.ground.material.uniforms.steps.value.forEach((v) => v.set(0, 0, -99, 0));
+  s.street.update(t);
+  steps.forEach(([x, z, at], j) => s.ground.material.uniforms.steps.value[j].set(x, z, at, 1));
+  const fwd3 = V(0, 0, -1).transformDirection(cam.matrixWorld);
+  s.rain.material.uniforms.center.value.copy(cam.position).addScaledVector(fwd3.setY(0), 5.5).setY(3.4);
+
+  // ── layers: everything on, unless a page wants to take the picture apart ──
+  if (layers.lights === false) s.rim.intensity = s.key.intensity = 0;
+  s.rain.visible = layers.rain !== false;
+  s.ground.material.uniforms.rain.value = layers.rain === false ? 0 : 1;
+  s.ground.material.uniforms.wet.value = layers.reflections === false ? 0 : 1;
+  if (layers.lantern === false) {
+    U.light.intensity = U.cloth.emissiveIntensity = U.lamp.material.emissiveIntensity = 0;
+    u.lc.value[0].set(0, 0, 0);
+  }
+  return s.rig.render(s.scene, cam, { ground: s.ground, hideInMirror: [...s.street.hide], focus, aperture: layers.focus === false ? 0 : shot.ap, ao: 1, bloom: layers.glow === false ? 0 : 0.11, exposure: 1.15, fade, time: t });
+}

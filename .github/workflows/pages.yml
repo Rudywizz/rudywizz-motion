@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['gallery/**', 'scripts/build-site.mjs', 'skills/rudywizz-motion/styles/**', 'skills/rudywizz-motion/templates/**', '.github/logo/**', '.github/workflows/pages.yml', 'package.json']
+    paths: ['gallery/**', 'site/**', 'skills/rudywizz-motion/engine/cine3d.js', 'scripts/build-site.mjs', 'skills/rudywizz-motion/styles/**', 'skills/rudywizz-motion/templates/**', '.github/logo/**', '.github/workflows/pages.yml', 'package.json']
   workflow_dispatch:
 
 permissions:

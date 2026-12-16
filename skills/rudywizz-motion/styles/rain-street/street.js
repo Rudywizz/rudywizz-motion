@@ -167,12 +167,29 @@ export function neonText(text, color, height, { vertical = false, family = 'Tilt
   return g;
 }
 
-/** signs: [cafe, repair, vertical sign]. Returns { group, hide (not mirrored), lights, update(t) }. */
-export function buildStreet(signs, rnd) {
+/** The film's street. Another street = another list: { x, w, wall 0-3, kind shutter|door|radio|cafe|repair, hue, sign, vertical, color }. */
+export const filmShops = (signs) => [
+  { x: -15, w: 4.6, wall: 1, kind: 'shutter' },
+  { x: -10.4, w: 4.2, wall: 0, kind: 'radio', hue: 188 },
+  { x: -6.2, w: 4.6, wall: 3, kind: 'cafe', hue: 318, sign: signs[0], color: '#ff2f8e' },
+  { x: -1.6, w: 2.4, wall: 2, kind: 'door' },
+  { x: 0.8, w: 4.2, wall: 0, kind: 'shutter' },
+  { x: 5, w: 4.8, wall: 1, kind: 'repair', hue: 192, sign: signs[1], color: '#19d9ff' },
+  { x: 9.8, w: 3.6, wall: 2, kind: 'door', vertical: signs[2], color: '#ff2f8e' },
+  { x: 13.4, w: 5, wall: 3, kind: 'radio', hue: 205 },
+  { x: 18.4, w: 5, wall: 0, kind: 'shutter' },
+];
+
+/**
+ * Build a street from a list of shops. `lamps`: [x, on]; `far`: how much further away the end of the street is.
+ * Returns { group, hide (not mirrored), lights, update(t), setSign(i, text) }.
+ */
+export function buildStreet(shops, rnd, { lamps = [[-5.7, 1], [2.2, 0], [7.2, 1], [14.5, 1]], far: farOff = 0, props = true } = {}) {
   const G = new THREE.Group();
   const lights = []; // { pos, color, k } fed to the ground and the rain
   const ticks = [];
   const hide = [];
+  const setters = new Map();
   const mat = (color, roughness = 0.7, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...o });
   const steel = mat('#1b2227', 0.4, { metalness: 0.6 });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -201,17 +218,6 @@ export function buildStreet(signs, rnd) {
 
   const walls = [brick(rnd, [74, 58, 60]), plaster(rnd, [58, 74, 84]), brick(rnd, [52, 62, 74]), plaster(rnd, [80, 66, 78])];
   const roll = shutterTex(rnd);
-  const shops = [
-    { x: -15, w: 4.6, wall: 1, kind: 'shutter' },
-    { x: -10.4, w: 4.2, wall: 0, kind: 'radio', hue: 188 },
-    { x: -6.2, w: 4.6, wall: 3, kind: 'cafe', hue: 318, sign: signs[0], color: '#ff2f8e' },
-    { x: -1.6, w: 2.4, wall: 2, kind: 'door' },
-    { x: 0.8, w: 4.2, wall: 0, kind: 'shutter' },
-    { x: 5, w: 4.8, wall: 1, kind: 'repair', hue: 192, sign: signs[1], color: '#19d9ff' },
-    { x: 9.8, w: 3.6, wall: 2, kind: 'door', vertical: signs[2], color: '#ff2f8e' },
-    { x: 13.4, w: 5, wall: 3, kind: 'radio', hue: 205 },
-    { x: 18.4, w: 5, wall: 0, kind: 'shutter' },
-  ];
   for (const s of shops) {
     const cx = s.x + s.w / 2, H = 6.6 + rnd() * 2.4;
     const wm = mat('#8b9096', 0.62, { map: tiled(walls[s.wall], s.w, H) });
@@ -242,12 +248,22 @@ export function buildStreet(signs, rnd) {
       box(s.w - 0.3, 0.03, 0.95, mat(s.kind === 'cafe' ? '#4d1836' : '#12323c', 0.5), cx, 2.42, Z + 0.46).rotation.x = 0.28; // awning
     }
     if (s.sign) {
-      const n = neonText(s.sign, s.color, 0.78);
-      const k = Math.min(1, (s.w - 0.7) / n.userData.width);
-      n.scale.setScalar(k);
-      n.position.set(cx, 3.35, Z + 0.16);
-      G.add(n);
-      box(n.userData.width * k + 0.1, 0.72, 0.05, mat('#0a0d11', 0.4), cx, 3.35, Z + 0.06);
+      let n;
+      const board = box(1, 0.72, 0.05, mat('#0a0d11', 0.4), cx, 3.35, Z + 0.06);
+      const put = (text) => {
+        if (n) {
+          G.remove(n);
+          n.children.forEach((m) => (m.material.map.dispose(), m.material.dispose(), m.geometry.dispose()));
+        }
+        n = neonText(text, s.color, 0.78);
+        const k = Math.min(1, (s.w - 0.7) / n.userData.width);
+        n.scale.setScalar(k);
+        n.position.set(cx, 3.35, Z + 0.16);
+        board.scale.x = n.userData.width * k + 0.1;
+        G.add(n);
+      };
+      put(s.sign);
+      setters.set(s, put);
       lights.push({ pos: V(cx, 3.2, Z + 0.9), color: new THREE.Color(s.color), k: 4.2, real: 6 });
       halo(s.color, 4.4, 0.1, V(cx, 3.3, Z + 0.5));
       ticks.push((t) => n.userData.level(0.94 + 0.06 * Math.sin(t * 47)));
@@ -299,16 +315,13 @@ export function buildStreet(signs, rnd) {
     G.add(s, s.target);
     lights.push({ pos: V(x, 3.15, hz), color: new THREE.Color('#a9d6ff'), k: 5 });
   };
-  lamp(-5.7, 1);
-  lamp(2.2, 0); // out of order, right above the box
-  lamp(7.2, 1);
-  lamp(14.5, 1);
+  for (const [x, on] of lamps) lamp(x, on);
 
   // across the street, and the blocks beyond
   const far = [cityTex(rnd, 0.3), cityTex(rnd, 0.22), cityTex(rnd, 0.36)];
   const block = (x, z, w, h, d, i) => box(w, h, d, mat('#2a333d', 0.8, { emissive: '#fff', emissiveMap: far[i % 3], emissiveIntensity: 0.75 }), x, h / 2, z, false);
   [[-13, 6, 9], [-6.5, 6.5, 7.5], [0, 6, 10], [6.4, 6.5, 8], [13, 6.3, 11], [20, 7, 9]].forEach(([x, w, h], i) => block(x, 9.3, w, h, 4, i));
-  [[27, -5, 8, 12], [36, -4, 9, 16], [28, 9, 9, 11], [38, 9, 9, 18], [48, 2, 22, 24], [-22, -5, 9, 12], [-32, -4, 9, 15], [-23, 9, 9, 10], [-44, 2, 22, 20]].forEach(([x, z, w, h], i) => block(x, z, w, h, 5, i));
+  [[27, -5, 8, 12], [36, -4, 9, 16], [28, 9, 9, 11], [38, 9, 9, 18], [48, 2, 22, 24], [-22, -5, 9, 12], [-32, -4, 9, 15], [-23, 9, 9, 10], [-44, 2, 22, 20]].forEach(([x, z, w, h], i) => block(x + (x > 0 ? farOff : 0), z, w, h, 5, i));
   // lit fronts across the street: only ever seen out of focus
   [[-9, '#ff3d9a'], [-4.5, '#28d3ff'], [-0.6, '#5c7dff'], [2.4, '#ff3d9a'], [5.6, '#25e6d0'], [9.5, '#5c7dff'], [13, '#ff3d9a'], [17, '#28d3ff']].forEach(([x, c], i) => {
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5) });
@@ -319,7 +332,7 @@ export function buildStreet(signs, rnd) {
   // lights far down the street
   for (let i = 0; i < 26; i++) {
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(['#9fd4ff', '#ff4f9e', '#37e0e8', '#8d8bff'][i % 4]).multiplyScalar(4) });
-    add(new THREE.SphereGeometry(0.09 + rnd() * 0.07, 10, 8), m, (i % 2 ? 1 : -1) * (19 + rnd() * 24), 1 + rnd() * 4.5, -2.4 + rnd() * 8.6, false);
+    add(new THREE.SphereGeometry(0.09 + rnd() * 0.07, 10, 8), m, (i % 2 ? 1 : -1) * (19 + rnd() * 24) + (i % 2 ? farOff : 0), 1 + rnd() * 4.5, -2.4 + rnd() * 8.6, false);
   }
   // cables overhead
   for (let i = 0; i < 7; i++) {
@@ -327,11 +340,13 @@ export function buildStreet(signs, rnd) {
     add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(x, y, Z), V(x + 1, y - 1, 2), V(x + rnd() * 3, y + 0.4, 7.3)), 24, 0.012, 5), steel, 0, 0, 0, false);
   }
   // a bin and some crates
+  if (props) {
   box(0.55, 0.8, 0.5, mat('#14343a', 0.45), 4.55, 0.4, Z + 0.4);
   box(0.6, 0.06, 0.55, mat('#1d464d', 0.4), 4.55, 0.83, Z + 0.4);
   for (const [x, y, r] of [[-0.95, 0.16, 0.1], [-0.9, 0.48, -0.15], [-1.35, 0.16, 0.3]]) box(0.46, 0.3, 0.36, mat('#27506a', 0.6), x, y, Z + 0.4).rotation.y = r;
+  }
 
-  return { group: G, hide, lights, update: (t) => ticks.forEach((f) => f(t)) };
+  return { group: G, hide, lights, update: (t) => ticks.forEach((f) => f(t)), setSign: (i, text) => setters.get(shops[i])?.(text) };
 }
 
 /** An open cardboard box, soaked from the ground up. */

@@ -52,6 +52,11 @@ for (const id of templates) {
     if (r.code !== 0 || !fs.existsSync(f)) throw new Error(r.out);
   }]);
 }
+tests.push(['site builds, with every file the live street imports', async () => {
+  const out = path.join(OUT, 'site');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/build-site.mjs'), out], { encoding: 'utf8' });
+  if (r.status !== 0 || !fs.existsSync(path.join(out, 'live/engine/cine3d.js'))) throw new Error(r.stderr || r.stdout);
+}]);
 tests.push(['skills: front matter is valid YAML', async () => {
   for (const d of fs.readdirSync(path.join(ROOT, 'skills'))) {
     const head = fs.readFileSync(path.join(ROOT, 'skills', d, 'SKILL.md'), 'utf8').split(/^---\r?$/m)[1] || '';
