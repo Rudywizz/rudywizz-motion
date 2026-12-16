@@ -174,10 +174,13 @@ function trackedPoint(source, t, dur) {
   return [p[0] + (q[0] - p[0]) * (f - i), p[1] + (q[1] - p[1]) * (f - i)];
 }
 
+// a Map, so a name like "constructor" finds nothing
+const PRESET_MAP = new Map(Object.entries(CAMERA_PRESETS));
+
 /** One preset at local time t of its own `dur` seconds. */
 function moveAt(m, t, dur, ctx, amount) {
-  const own = Object.prototype.hasOwnProperty.call(CAMERA_PRESETS, m.preset) ? CAMERA_PRESETS[m.preset] : null;
-  const fn = typeof own === 'function' ? own : CAMERA_PRESETS.static;
+  const found = PRESET_MAP.get(m.preset);
+  const fn = typeof found === 'function' ? found : CAMERA_PRESETS.static;
   const pr = fn(clamp(t / Math.max(0.001, dur)), t, { ...ctx, dur });
   const c = { ...BASE };
   const k = amount * (m.amount ?? 1);
