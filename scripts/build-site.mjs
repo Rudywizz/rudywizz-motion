@@ -54,6 +54,7 @@ const IMAGE_TILES = [
 const SITE = path.join(ROOT, 'site');
 const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(path.join(SITE, f))).digest('hex').slice(0, 8);
 
+const { SOUNDS } = await import(pathToFileURL(path.join(ENGINE, 'engine/sfx.mjs')).href);
 const tiles = [];
 for (const [key, , ids] of GROUPS) {
   for (const id of ids) {
@@ -202,7 +203,7 @@ npx rudywizz-motion doctor
 <span class="c"># first video</span>
 npx rudywizz-motion render glitch-title --text "Hello / world"</pre>
   </div>
-  <div class="facts"><span><b>${Object.keys(styles).length}</b> styles</span><span><b>${templates.length}</b> templates</span><span><b>33</b> camera moves</span><span><b>31</b> code-made sounds</span><span><b>MIT</b> license</span><span><b>No</b> telemetry</span></div>
+  <div class="facts"><span><b>${Object.keys(styles).length}</b> styles</span><span><b>${templates.length}</b> templates</span><span><b>33</b> camera moves</span><span><b>${Object.keys(SOUNDS).length}</b> code-made sounds</span><span><b>MIT</b> license</span><span><b>No</b> telemetry</span></div>
 </div></section>
 
 <section class="s" id="gallery"><div class="wrap">
